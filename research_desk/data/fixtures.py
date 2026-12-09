@@ -19,6 +19,7 @@ FIXTURE_SOURCE = "Synthetic Fixture Wire"
 
 
 def synthetic_prices(tickers: list[str], days: int = 520, seed: int = 7) -> pd.DataFrame:
+    """Deterministic random-walk prices for offline tests (clearly labelled synthetic in the app)."""
     rng = np.random.default_rng(seed)
     dates = pd.bdate_range(end=pd.Timestamp.today().normalize(), periods=days)
     market = rng.normal(0.0004, 0.009, days)
@@ -40,6 +41,7 @@ _TEMPLATES = [
 
 
 def synthetic_news(tickers: list[str], seed: int = 11) -> list[Document]:
+    """A few deterministic, clearly synthetic headlines per stock for offline tests."""
     rng = np.random.default_rng(seed)
     docs: list[Document] = []
     for t in tickers:
@@ -60,6 +62,7 @@ def synthetic_news(tickers: list[str], seed: int = 11) -> list[Document]:
 
 
 def synthetic_fundamentals(ticker: str) -> dict[str, float]:
+    """Deterministic fundamentals for offline tests."""
     i = list(UNIVERSE).index(ticker) if ticker in UNIVERSE else 0
     return {
         "Trailing P/E": 18.0 + 3.5 * (i % 7),

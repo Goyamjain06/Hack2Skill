@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from research_desk.config import company_name, mentions_company, sector_of
+from research_desk.config import MACRO_HALF_LIFE_DAYS, NEWS_MAX_AGE_DAYS, company_name, mentions_company, sector_of
 from research_desk.data.nse_mcp import SOURCE as NSE_MCP_SOURCE
 from research_desk.data.store import DocumentStore
 from research_desk.models import DocKind, Document, GuardVerdict, MacroEvent, Passage, Status, utcnow
@@ -146,10 +146,10 @@ BOILERPLATE = re.compile(
     r"top (gainers|losers)|technical (view|outlook|analysis)|key financial ratios|price prediction)",
     re.I,
 )
-NEWS_MAX_AGE_DAYS = 30
 
 
 def headline_sentiment(text: str) -> float:
+    """Lexicon score in [-1, 1]; price-action and boilerplate headlines score 0."""
     words = _WORDS.findall(text.lower())
     grams = set(words) | {f"{a} {b}" for a, b in zip(words, words[1:], strict=False)}
     pos = sum(1 for w in POSITIVE if w in grams)
@@ -181,7 +181,6 @@ _BPS = re.compile(r"(\d{1,3})\s*(?:bps|bp|basis\s+points?)", re.I)
 _PCT_POINTS = re.compile(r"\bby\s+(0?\.\d+|\d(?:\.\d+)?)\s*(?:%|percent|percentage\s+points?)", re.I)
 _CENTRAL_BANK = re.compile(r"\b(rbi|reserve bank|central bank|repo|mpc|monetary policy|policy rate)\b", re.I)
 _INDIA = re.compile(r"\b(rbi|reserve bank of india|india|indian)\b", re.I)
-MACRO_HALF_LIFE_DAYS = 7.0
 
 
 def _age_days(doc: Document) -> float:
@@ -240,6 +239,8 @@ def extract_macro_events(store: DocumentStore, verdicts: dict[str, GuardVerdict]
 
 @dataclass
 class NewsItem:
+    """A vetted headline or filing passage with its sentiment and source credibility."""
+
     passage: Passage
     doc: Document
     sentiment: float
@@ -248,6 +249,8 @@ class NewsItem:
 
 @dataclass
 class EvidencePack:
+    """Everything one stock's analysts may cite, already filtered by the Manipulation Guard."""
+
     ticker: str
     name: str
     sector: str
@@ -262,6 +265,7 @@ class EvidencePack:
     price_news: int = 0  # price-move headlines skipped (already in the price data)
 
     def find(self, passages: list[Passage], *needles: str) -> Passage | None:
+        """First passage containing any of ``needles`` (case-insensitive), or ``None``."""
         for p in passages:
             low = p.text.lower()
             if all(n.lower() in low for n in needles):
@@ -269,20 +273,25 @@ class EvidencePack:
         return None
 
     def evidence_triples(self, store: DocumentStore, limit: int = 30) -> list[tuple[str, str, str]]:
-        out: list[tuple[str, str, str]] = []
-        for p in self.price_passages + self.official_passages + self.fundamental_passages + self.model_passages:
-            out.append((p.passage_id, store.get_doc(p.doc_id).source_name, p.text))  # type: ignore[union-attr]
-        for item in self.news:
-            out.append((item.passage.passage_id, item.doc.source_name, item.passage.text))
+        """``(passage_id, source, text)`` rows for the LLM evidence block."""
+
+        def source_of(passage: Passage) -> str:
+            doc = store.get_doc(passage.doc_id)
+            return doc.source_name if doc else "unknown source"
+
+        context = self.price_passages + self.official_passages + self.fundamental_passages + self.model_passages
+        out = [(p.passage_id, source_of(p), p.text) for p in context]
+        out += [(item.passage.passage_id, item.doc.source_name, item.passage.text) for item in self.news]
         for ev in self.macro:
-            if ev.status is Status.ACCEPTED:
-                p = store.get_passage(ev.passage_id)
-                if p:
-                    out.append((p.passage_id, store.get_doc(p.doc_id).source_name, p.text))  # type: ignore[union-attr]
+            macro_passage = store.get_passage(ev.passage_id) if ev.status is Status.ACCEPTED else None
+            if macro_passage:
+                out.append((macro_passage.passage_id, source_of(macro_passage), macro_passage.text))
         return out[:limit]
 
 
 class ResearchAgent:
+    """Builds an evidence pack per stock from accepted documents only."""
+
     name = "Researcher"
 
     def build(
@@ -294,6 +303,7 @@ class ResearchAgent:
         macro_events: list[MacroEvent],
         max_news: int = 8,
     ) -> EvidencePack:
+        """Collect the citable price, fundamental, news, filing, macro and model passages for one stock."""
         pack = EvidencePack(ticker, company_name(ticker), sector_of(ticker), features, macro=list(macro_events))
         news_items: list[NewsItem] = []
         for doc in store.docs_for(ticker, include_market=True):

@@ -1,3 +1,8 @@
 -r requirements.txt
-pytest>=8.0
-ruff>=0.6
+# Exact versions so CI results are reproducible.
+pytest==9.1.1
+pytest-cov==7.1.0
+ruff==0.17.6
+mypy==2.3.1
+pandas-stubs==3.1.2.261202
+pip-audit==2.10.1

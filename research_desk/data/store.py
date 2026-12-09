@@ -24,6 +24,7 @@ _STOPWORDS = frozenset(
 
 
 def tokenize(text: str) -> list[str]:
+    """Lower-case word tokens used for term-overlap checks."""
     return [t for t in _TOKEN.findall(text.lower()) if t not in _STOPWORDS]
 
 
@@ -58,6 +59,7 @@ class DocumentStore:
     """In-memory store with passage-level retrieval."""
 
     def __init__(self) -> None:
+        """Start empty."""
         self._docs: dict[str, Document] = {}
         self._passages: dict[str, Passage] = {}
         self._doc_passages: dict[str, list[str]] = {}
@@ -66,6 +68,7 @@ class DocumentStore:
 
     # ------------------------------------------------------------------ write
     def add(self, doc: Document) -> list[Passage]:
+        """Add a document (once) and split it into citable passages."""
         if doc.doc_id in self._docs:
             return [self._passages[pid] for pid in self._doc_passages[doc.doc_id]]
         self._docs[doc.doc_id] = doc
@@ -82,34 +85,43 @@ class DocumentStore:
         return created
 
     def add_many(self, docs: Iterable[Document]) -> None:
+        """Add several documents."""
         for doc in docs:
             self.add(doc)
 
     # ------------------------------------------------------------------- read
     def __len__(self) -> int:
+        """Number of documents."""
         return len(self._docs)
 
     def __contains__(self, doc_id: object) -> bool:
+        """True if a document with this id is stored."""
         return doc_id in self._docs
 
     @property
     def documents(self) -> list[Document]:
+        """All documents, in insertion order."""
         return list(self._docs.values())
 
     def get_doc(self, doc_id: str) -> Document | None:
+        """Document by id, or ``None``."""
         return self._docs.get(doc_id)
 
     def get_passage(self, passage_id: str) -> Passage | None:
+        """Passage by id (``<DOCID>#pN``), or ``None``."""
         return self._passages.get(passage_id)
 
     def doc_of_passage(self, passage_id: str) -> Document | None:
+        """The document a passage belongs to, or ``None``."""
         passage = self._passages.get(passage_id)
         return self._docs.get(passage.doc_id) if passage else None
 
     def passages_of(self, doc_id: str) -> list[Passage]:
+        """Passages of one document, in order."""
         return [self._passages[pid] for pid in self._doc_passages.get(doc_id, [])]
 
     def docs_for(self, ticker: str | None, include_market: bool = True) -> list[Document]:
+        """Documents about ``ticker``, plus market-wide ones if ``include_market``."""
         return [d for d in self._docs.values() if d.ticker == ticker or (include_market and d.ticker is None)]
 
     # --------------------------------------------------------------- retrieve

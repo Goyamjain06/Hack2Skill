@@ -19,14 +19,13 @@ from __future__ import annotations
 import json
 import logging
 import re
-import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, date, datetime
 from typing import Any
 
-from research_desk.config import company_name
+from research_desk.config import company_name, symbol
 from research_desk.data.store import make_doc_id
 from research_desk.models import DocKind, Document
 
@@ -41,13 +40,14 @@ _PRICE_KEYS = re.compile(r"^(last_?price|ltp|last_?traded_?price|lastprice|close
 
 
 class MCPError(RuntimeError):
-    pass
+    """The MCP server answered with an error or an unusable response."""
 
 
 class MCPHttpClient:
     """Minimal MCP client: initialize, tools/list, tools/call over Streamable HTTP."""
 
     def __init__(self, url: str, timeout: float = 8.0) -> None:
+        """``url`` is the server's Streamable HTTP endpoint; ``timeout`` is per request, in seconds."""
         import requests
 
         self.url = url
@@ -81,6 +81,7 @@ class MCPHttpClient:
         return r.json()
 
     def request(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Send one JSON-RPC request and return its ``result``."""
         with self._lock:
             self._next_id += 1
             rid = self._next_id
@@ -90,6 +91,7 @@ class MCPHttpClient:
         return msg.get("result", {})
 
     def connect(self) -> MCPHttpClient:
+        """Run the MCP handshake and list the server's tools."""
         self.request(
             "initialize", {"protocolVersion": PROTOCOL, "capabilities": {}, "clientInfo": {"name": "signal-desk", "version": "0.1"}}
         )
@@ -140,7 +142,8 @@ def extract_price(text: str) -> float | None:
 
 
 def price_check_document(ticker: str, nse_price: float, yahoo_price: float) -> Document:
-    sym = ticker.replace(".NS", "")
+    """Cross-check the NSE last price against Yahoo's close, as a citable context passage."""
+    sym = symbol(ticker)
     diff = nse_price / yahoo_price - 1 if yahoo_price else 0.0
     verdict = "consistent" if abs(diff) <= 0.03 else "NOT consistent (prices may have moved since the last close)"
     text = (
@@ -190,7 +193,7 @@ def corporate_actions_document(ticker: str, text: str, window_days: int = 45, to
             recent.append((ex, str(purpose).strip()))
     if not recent:
         return None
-    sym = ticker.replace(".NS", "")
+    sym = symbol(ticker)
     recent.sort(reverse=True)
     lines = [
         f"{sym} corporate action: {purpose} (ex-date {ex.isoformat()}{', upcoming' if ex >= today else ''})." for ex, purpose in recent[:3]
@@ -213,7 +216,7 @@ def _run_per_ticker(client: MCPHttpClient, tool: str, tickers: list[str], deadli
     failures = 0
     pool = ThreadPoolExecutor(max_workers=4)
     try:
-        futures = {pool.submit(client.call, tool, t.replace(".NS", "")): t for t in tickers}
+        futures = {pool.submit(client.call, tool, symbol(t)): t for t in tickers}
         for fut in as_completed(futures, timeout=max(deadline - time.monotonic(), 0.1)):
             try:
                 results[futures[fut]] = fut.result()
@@ -261,15 +264,3 @@ def fetch_official_documents(features: dict[str, dict], timeout: float = 6.0, bu
     except Exception as exc:
         errors.append(f"NSE MCP bhavcopy server unavailable: {exc}")
     return docs, errors
-
-
-if __name__ == "__main__":  # manual connectivity check
-    symbol = (sys.argv[1] if len(sys.argv) > 1 else "INFY").upper()
-    client = MCPHttpClient(LIVE_URL).connect()
-    print("live tools:", sorted(client.tools))
-    answer = client.call("cm_get_stock_quote", symbol)
-    print(answer[:800])
-    print("parsed price:", extract_price(answer))
-    eod_client = MCPHttpClient(BHAVCOPY_URL).connect()
-    print("bhavcopy tools:", sorted(eod_client.tools))
-    print(eod_client.call("get_corporate_actions", symbol)[:800])

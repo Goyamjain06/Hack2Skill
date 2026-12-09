@@ -1,5 +1,6 @@
 """Gemini client: model fallback, dead-model memory, retries and caching (no network)."""
 
+import threading
 import types as pytypes
 
 from google.genai import types
@@ -57,3 +58,24 @@ def test_identical_prompts_are_served_from_cache():
     llm.generate_json("sys", "same")
     llm.generate_json("sys", "same")
     assert len(fake.calls) == 1 and llm.usage["cached"] == 1
+
+
+def test_concurrent_sessions_do_not_wait_for_each_other():
+    """The client's lock only guards counters and the cache, never the network call itself."""
+    both_inside = threading.Barrier(2, timeout=5)
+
+    class SlowModels(FakeModels):
+        def generate_content(self, model, contents, config):
+            both_inside.wait()  # fails (BrokenBarrierError) if the calls were serialised
+            return super().generate_content(model, contents, config)
+
+    llm, _ = client_with({"model-a": [], "model-b": []})
+    llm._client = pytypes.SimpleNamespace(models=SlowModels({"model-a": [], "model-b": []}))
+    results = []
+    threads = [threading.Thread(target=lambda p=p: results.append(llm.generate_json("sys", p))) for p in ("judge-1", "judge-2")]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(10)
+    assert results == [{"claims": []}, {"claims": []}]
+    assert llm.usage["calls"] == 2 and llm.usage["failures"] == 0

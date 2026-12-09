@@ -5,10 +5,26 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: pip install -r requirements-dev.txt
-      - run: pytest -q
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: pip install -r requirements-dev.txt
+      - name: Lint and format
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Type check
+        run: mypy
+      - name: Tests with coverage (offline, no API key)
+        run: pytest -q --cov --cov-report=term:skip-covered --cov-fail-under=85
+      - name: Dependency vulnerability audit
+        if: matrix.python-version == '3.12'
+        run: pip-audit -r requirements.txt

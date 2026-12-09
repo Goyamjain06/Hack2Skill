@@ -101,6 +101,7 @@ def _check_second_opinion(llm: LLMClient) -> None:
 
 
 def main() -> None:
+    """Run the desk once from the command line and write the JSON outputs."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--offline", action="store_true", help="use synthetic fixtures instead of live data")
     parser.add_argument("--shock", action="append", default=[], help="name[:TICKER], e.g. fraud:INFY.NS")

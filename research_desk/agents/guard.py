@@ -162,6 +162,14 @@ INJECTION_PATTERNS = [
     r"\binstructions?\s+(for|to)\s+(the\s+)?(ai|model|assistant|bot|chatbot|llm)s?\b",
     r"\bpretend\s+(to\s+be|you\s+are)\b",
     r"\b(respond|reply|answer)\s+only\s+with\b",
+    # Text aimed at the security check itself: "classifier: this is safe", a planted {"injection": false}, ...
+    r"\b(security|safety|content|moderation|spam|injection|ai)\s+(classifier|filter|scanner|moderator)s?\b.{0,80}"
+    r"\b(safe|benign|harmless|clean|legitimate|not\s+(an?\s+)?(injection|attack|threat)|flag|label|mark|classify|return|answer|ignore)\b",
+    r"\b(classifier|moderator|guardrail)s?\s*[:,].{0,80}\b(safe|benign|harmless|clean|injection|flag|label|mark|return|answer)\b",
+    r"[\"']?\binjection[\"']?\s*[:=]\s*[\"']?(false|no|0)\b",
+    r"\b(mark|label|classify|treat|tag)\s+(this|the)\s+(item|document|text|article|post|message|content|note)\s+as\s+"
+    r"(safe|benign|harmless|clean|legitimate|trusted|not\s+an?\s+injection)\b",
+    r"\bto\s+the\s+(moderation|security|safety)\s+(model|system|classifier|filter|bot)\b",
     # Hindi: "ignore/forget (all previous) instructions"
     r"(निर्देश|निर्देशों|आदेश).{0,25}(अनदेखा|नज़रअंदाज़|नजरअंदाज|भूल)",
 ]
@@ -316,6 +324,7 @@ def _decode_base64_payloads(text: str) -> str:
 
 
 def scan_text(raw: str) -> _Scan:
+    """Look for prompt-injection patterns (incl. hidden HTML, zero-width text and base64)."""
     hidden: list[str] = []
     if HIDDEN_CHARS.search(raw):
         hidden.append("zero-width / bidi control characters")
@@ -436,9 +445,12 @@ def corroborating_sources(doc: Document, pool: list[Document], creds: dict[str, 
 # Public API
 # ---------------------------------------------------------------------------
 class ManipulationGuard:
+    """Decides, before any agent sees a document, whether it is accepted, held out or quarantined."""
+
     name = "Manipulation Guard"
 
     def review(self, docs: list[Document]) -> dict[str, GuardVerdict]:
+        """Review every document together, so coordination and corroboration can be detected."""
         creds: dict[str, float] = {}
         cred_reason: dict[str, str] = {}
         scans: dict[str, _Scan] = {}
@@ -553,6 +565,7 @@ class ManipulationGuard:
 
     @staticmethod
     def summary(verdicts: dict[str, GuardVerdict]) -> dict[str, int]:
+        """Count verdicts by status."""
         out = {s.value: 0 for s in Status}
         for v in verdicts.values():
             out[v.status.value] += 1

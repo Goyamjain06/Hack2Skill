@@ -17,30 +17,33 @@ import numpy as np
 import pandas as pd
 
 from research_desk.agents.researcher import EvidencePack
-from research_desk.config import BENCHMARK_NAME, RATE_SENSITIVITY_PER_25BPS, ForecastConfig, RiskLimits
+from research_desk.config import BENCHMARK_NAME, EVIDENCE_WEIGHTS, RATE_SENSITIVITY_PER_25BPS, ForecastConfig, RiskLimits
 from research_desk.forecasting import CalibrationReport, probability, raw_score
 from research_desk.models import Claim, Forecast, Status
 
-CATEGORY_WEIGHT = {"news": 1.0, "filing": 1.2, "fundamental": 0.8, "llm": 0.5}
 SIGN = {"bull": 1.0, "bear": -1.0, "neutral": 0.0}
 
 
 def horizon_end(days: int, start: date | None = None) -> str:
+    """Calendar date roughly ``days`` trading days after ``start`` (weekends skipped)."""
     start_ts = pd.Timestamp(start or date.today())
     return pd.bdate_range(start=start_ts, periods=days + 1)[-1].strftime("%Y-%m-%d")
 
 
 class JudgeAgent:
+    """Turns the quant base rate and verified debate evidence into a calibrated probability."""
+
     name = "Judge"
 
     def __init__(self, cfg: ForecastConfig | None = None, limits: RiskLimits | None = None) -> None:
+        """Use the default forecast settings and risk limits unless others are given."""
         self.cfg = cfg or ForecastConfig()
         self.limits = limits or RiskLimits()
 
     def raw_adjustments(self, pack: EvidencePack, verified: list[Claim]) -> tuple[float, float, list[str]]:
         """Uncentred debate and macro adjustments (the pipeline centres them across stocks)."""
-        net = sum(SIGN[c.stance] * c.strength * CATEGORY_WEIGHT[c.category] for c in verified if c.category in CATEGORY_WEIGHT)
-        debate = float(np.clip(0.015 * net, -self.cfg.max_debate_adjustment, self.cfg.max_debate_adjustment))
+        net = sum(SIGN[c.stance] * c.strength * EVIDENCE_WEIGHTS[c.category] for c in verified if c.category in EVIDENCE_WEIGHTS)
+        debate = float(np.clip(self.cfg.debate_points_per_unit * net, -self.cfg.max_debate_adjustment, self.cfg.max_debate_adjustment))
         macro, notes = 0.0, []
         for ev in pack.macro:
             if ev.status is not Status.ACCEPTED:

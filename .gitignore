@@ -9,3 +9,7 @@ venv/
 *.log
 .cache/
 .ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/

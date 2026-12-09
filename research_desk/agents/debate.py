@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from research_desk.agents.llm import LLMClient, evidence_block
 from research_desk.agents.researcher import EvidencePack
-from research_desk.config import BENCHMARK_NAME, RATE_SENSITIVITY_PER_25BPS, UNIVERSE
+from research_desk.config import BENCHMARK_NAME, RATE_SENSITIVITY_PER_25BPS, UNIVERSE, EvidenceThresholds, symbol
 from research_desk.data.market import pct
 from research_desk.data.store import DocumentStore
 from research_desk.models import Claim, DocKind, Status
@@ -22,274 +22,211 @@ from research_desk.models import Claim, DocKind, Status
 log = logging.getLogger(__name__)
 
 
-def _sym(pack: EvidencePack) -> str:
-    return pack.ticker.replace(".NS", "")
+TH = EvidenceThresholds()
 
 
-def _fund_value(pack: EvidencePack, label: str) -> tuple[str | None, str | None]:
-    """Return (formatted value as written in the passage, passage_id)."""
-    p = pack.find(pack.fundamental_passages, f" {label} is ")
-    if not p:
-        return None, None
-    value = p.text.split(f" {label} is ", 1)[1].split(". ")[0].rstrip(".")
-    return value, p.passage_id
+@dataclass(frozen=True)
+class _Fact:
+    """A number exactly as written in its passage, its numeric value, and where it came from."""
+
+    text: str
+    value: float
+    passage_id: str
 
 
-def _num(text: str | None) -> float | None:
-    if not text:
-        return None
+def _parse_number(text: str) -> float | None:
+    """``"+29.95%"`` -> 29.95, ``"1,234.5"`` -> 1234.5; ``None`` if there is no leading number."""
     try:
         return float(text.replace("%", "").replace("+", "").replace(",", "").split()[0])
     except (ValueError, IndexError):
         return None
 
 
+def _fundamental(pack: EvidencePack, label: str) -> _Fact | None:
+    """Read ``"<SYM> <label> is <value>."`` from the fundamentals document."""
+    passage = pack.find(pack.fundamental_passages, f" {label} is ")
+    if passage is None:
+        return None
+    text = passage.text.split(f" {label} is ", 1)[1].split(". ")[0].rstrip(".")
+    value = _parse_number(text)
+    return None if value is None else _Fact(text, value, passage.passage_id)
+
+
+def _side(bullish: bool) -> tuple[str, str]:
+    """(agent name, stance) for one side of the debate."""
+    return ("Bull", "bull") if bullish else ("Bear", "bear")
+
+
+def _claim(text: str, stance: str, agent: str, passage_id: str, strength: float, category: str) -> Claim:
+    return Claim(text, stance, agent, [passage_id], strength, category)
+
+
 # ---------------------------------------------------------------------------
 # Rule-based agents
 # ---------------------------------------------------------------------------
 def _quant_claims(pack: EvidencePack, bullish: bool) -> list[Claim]:
-    f, sym, out = pack.features, _sym(pack), []
-    agent = "Bull" if bullish else "Bear"
-    stance = "bull" if bullish else "bear"
+    """Relative-return and trend points for one side."""
+    f, sym = pack.features, symbol(pack.ticker)
+    agent, stance = _side(bullish)
+    out: list[Claim] = []
     for months, key, idx_key, ret_key in ((3, "rel_3m", "idx_ret_3m", "ret_3m"), (6, "rel_6m", "idx_ret_6m", "ret_6m")):
         rel = f.get(key)
-        p = pack.find(pack.price_passages, f"{months}-month return")
-        if rel is None or p is None or (rel > 0) != bullish or abs(rel) < 0.01:
+        passage = pack.find(pack.price_passages, f"{months}-month return")
+        if rel is None or passage is None or (rel > 0) != bullish or abs(rel) < TH.min_relative_move:
             continue
         verb = "outperformed" if bullish else "lagged"
-        out.append(
-            Claim(
-                f"{sym} {verb} the {BENCHMARK_NAME} over {months} months ({pct(f[ret_key])} vs {pct(f[idx_key])}).",
-                stance,
-                agent,
-                [p.passage_id],
-                min(0.3 + abs(rel) * 3, 0.8),
-                "quant",
-            )
-        )
+        text = f"{sym} {verb} the {BENCHMARK_NAME} over {months} months ({pct(f[ret_key])} vs {pct(f[idx_key])})."
+        out.append(_claim(text, stance, agent, passage.passage_id, min(0.3 + abs(rel) * 3, 0.8), "quant"))
     dist = f.get("dist_200dma")
-    p = pack.find(pack.price_passages, "200-day average")
-    if dist is not None and p is not None and (dist > 0) == bullish and abs(dist) > 0.01:
+    passage = pack.find(pack.price_passages, "200-day average")
+    if dist is not None and passage is not None and (dist > 0) == bullish and abs(dist) > TH.min_trend_distance:
         trend = "above" if bullish else "below"
-        out.append(
-            Claim(
-                f"{sym} trades {pct(dist)} versus its 200-day average, i.e. {trend} its long-term trend line.",
-                stance,
-                agent,
-                [p.passage_id],
-                0.4,
-                "quant",
-            )
-        )
+        text = f"{sym} trades {pct(dist)} versus its 200-day average, i.e. {trend} its long-term trend line."
+        out.append(_claim(text, stance, agent, passage.passage_id, 0.4, "quant"))
     return out
 
 
 def _fundamental_claims(pack: EvidencePack, bullish: bool) -> list[Claim]:
-    sym, out = _sym(pack), []
-    agent, stance = ("Bull", "bull") if bullish else ("Bear", "bear")
-    roe, roe_pid = _fund_value(pack, "Return on equity")
-    eg, eg_pid = _fund_value(pack, "Earnings growth (YoY)")
-    rg, rg_pid = _fund_value(pack, "Revenue growth (YoY)")
-    pe, pe_pid = _fund_value(pack, "Trailing P/E")
-    de, de_pid = _fund_value(pack, "Debt/Equity")
+    """Profitability, growth, valuation and leverage points for one side."""
+    sym = symbol(pack.ticker)
+    agent, stance = _side(bullish)
+    roe = _fundamental(pack, "Return on equity")
+    earnings = _fundamental(pack, "Earnings growth (YoY)")
+    revenue = _fundamental(pack, "Revenue growth (YoY)")
+    pe = _fundamental(pack, "Trailing P/E")
+    debt = _fundamental(pack, "Debt/Equity")
+    out: list[Claim] = []
     if bullish:
-        if _num(roe) is not None and _num(roe) >= 15:  # type: ignore[operator]
-            out.append(
-                Claim(
-                    f"{sym} return on equity is {roe}, a sign of efficient use of shareholder capital.",
-                    stance,
-                    agent,
-                    [roe_pid],
-                    0.4,
-                    "fundamental",
-                )
-            )  # type: ignore[list-item]
-        if _num(eg) is not None and _num(eg) >= 10:  # type: ignore[operator]
-            out.append(Claim(f"{sym} earnings grew {eg} year on year.", stance, agent, [eg_pid], 0.5, "fundamental"))  # type: ignore[list-item]
-        if _num(rg) is not None and _num(rg) >= 8:  # type: ignore[operator]
-            out.append(Claim(f"{sym} revenue growth is {rg} year on year.", stance, agent, [rg_pid], 0.4, "fundamental"))  # type: ignore[list-item]
-    else:
-        if _num(pe) is not None and _num(pe) >= 40:  # type: ignore[operator]
-            out.append(
-                Claim(
-                    f"{sym} trailing P/E is {pe}, a rich valuation that leaves little room for disappointment.",
-                    stance,
-                    agent,
-                    [pe_pid],
-                    0.4,
-                    "fundamental",
-                )
-            )  # type: ignore[list-item]
-        if _num(eg) is not None and _num(eg) < 0:  # type: ignore[operator]
-            out.append(
-                Claim(
-                    f"{sym} earnings growth is {eg} year on year, i.e. profits are shrinking.", stance, agent, [eg_pid], 0.5, "fundamental"
-                )
-            )  # type: ignore[list-item]
-        if _num(de) is not None and _num(de) >= 100 and pack.sector != "Financials":  # type: ignore[operator]
-            out.append(Claim(f"{sym} debt/equity is {de}, a heavily leveraged balance sheet.", stance, agent, [de_pid], 0.4, "fundamental"))  # type: ignore[list-item]
+        if roe and roe.value >= TH.roe_strong_pct:
+            text = f"{sym} return on equity is {roe.text}, a sign of efficient use of shareholder capital."
+            out.append(_claim(text, stance, agent, roe.passage_id, 0.4, "fundamental"))
+        if earnings and earnings.value >= TH.earnings_growth_strong_pct:
+            out.append(_claim(f"{sym} earnings grew {earnings.text} year on year.", stance, agent, earnings.passage_id, 0.5, "fundamental"))
+        if revenue and revenue.value >= TH.revenue_growth_strong_pct:
+            text = f"{sym} revenue growth is {revenue.text} year on year."
+            out.append(_claim(text, stance, agent, revenue.passage_id, 0.4, "fundamental"))
+        return out
+    if pe and pe.value >= TH.pe_rich:
+        text = f"{sym} trailing P/E is {pe.text}, a rich valuation that leaves little room for disappointment."
+        out.append(_claim(text, stance, agent, pe.passage_id, 0.4, "fundamental"))
+    if earnings and earnings.value < 0:
+        text = f"{sym} earnings growth is {earnings.text} year on year, i.e. profits are shrinking."
+        out.append(_claim(text, stance, agent, earnings.passage_id, 0.5, "fundamental"))
+    if debt and debt.value >= TH.debt_equity_high and pack.sector != "Financials":
+        text = f"{sym} debt/equity is {debt.text}, a heavily leveraged balance sheet."
+        out.append(_claim(text, stance, agent, debt.passage_id, 0.4, "fundamental"))
     return out
 
 
 def _news_claims(pack: EvidencePack, bullish: bool) -> list[Claim]:
-    out = []
-    agent, stance = ("Bull", "bull") if bullish else ("Bear", "bear")
+    """Up to three clearly positive (bull) or negative (bear) vetted headlines or filings."""
+    agent, stance = _side(bullish)
+    out: list[Claim] = []
     for item in pack.news:
-        s = item.sentiment
-        if (bullish and s >= 0.34) or (not bullish and s <= -0.34):
-            tone = "Positive" if bullish else "Negative"
-            category = "filing" if item.doc.kind is DocKind.FILING else "news"
-            quoted = item.passage.text if category == "filing" else item.doc.title
-            label = "filing" if category == "filing" else "report"
-            out.append(
-                Claim(
-                    f'{tone} {label} from {item.doc.source_name}: "{quoted[:220]}"',
-                    stance,
-                    agent,
-                    [item.passage.passage_id],
-                    round(0.3 + 0.4 * abs(s) * item.credibility, 2),
-                    category,
-                )
-            )
+        tone_ok = item.sentiment >= TH.news_sentiment if bullish else item.sentiment <= -TH.news_sentiment
+        if not tone_ok:
+            continue
+        tone = "Positive" if bullish else "Negative"
+        is_filing = item.doc.kind is DocKind.FILING
+        quoted = item.passage.text if is_filing else item.doc.title
+        text = f'{tone} {"filing" if is_filing else "report"} from {item.doc.source_name}: "{quoted[:220]}"'
+        strength = round(0.3 + 0.4 * abs(item.sentiment) * item.credibility, 2)
+        out.append(_claim(text, stance, agent, item.passage.passage_id, strength, "filing" if is_filing else "news"))
     return out[:3]
 
 
+#: Average rate sensitivity of the universe: macro effects are argued relative to it.
 _MEAN_SENSITIVITY = sum(RATE_SENSITIVITY_PER_25BPS.get(m["sector"], 0.0) for m in UNIVERSE.values()) / len(UNIVERSE)
 
 
 def _macro_claims(pack: EvidencePack) -> list[Claim]:
-    out = []
+    """Verified RBI moves, argued relative to the market because the target is relative."""
+    out: list[Claim] = []
     for ev in pack.macro:
         if ev.status is not Status.ACCEPTED:
             continue
-        # Relative to the average stock, because the forecast is about beating the index.
         sens = RATE_SENSITIVITY_PER_25BPS.get(pack.sector, RATE_SENSITIVITY_PER_25BPS["Other"]) - _MEAN_SENSITIVITY
         effect = sens * (ev.bps / 25) * (1 if ev.kind == "rate_hike" else -1) * ev.weight
         if abs(effect) < 1e-3:
             continue
         stance = "bull" if effect > 0 else "bear"
         tone = "relatively supportive" if effect > 0 else "a relative headwind"
-        out.append(
-            Claim(
-                f'Verified RBI policy move is {tone} for {pack.sector} stocks like {_sym(pack)} versus the wider market: "{ev.summary[:160]}"',
-                stance,
-                "Bull" if stance == "bull" else "Bear",
-                [ev.passage_id],
-                0.5,
-                "macro",
-            )
+        text = (
+            f"Verified RBI policy move is {tone} for {pack.sector} stocks like {symbol(pack.ticker)} "
+            f'versus the wider market: "{ev.summary[:160]}"'
         )
+        out.append(_claim(text, stance, "Bull" if stance == "bull" else "Bear", ev.passage_id, 0.5, "macro"))
     return out
 
 
 def rule_based_bull(pack: EvidencePack) -> list[Claim]:
-    return (
-        _quant_claims(pack, True)
-        + _fundamental_claims(pack, True)
-        + _news_claims(pack, True)
-        + [c for c in _macro_claims(pack) if c.stance == "bull"]
-    )
+    """Every rule-based reason the stock could beat the index."""
+    macro = [c for c in _macro_claims(pack) if c.stance == "bull"]
+    return _quant_claims(pack, True) + _fundamental_claims(pack, True) + _news_claims(pack, True) + macro
 
 
 def rule_based_bear(pack: EvidencePack) -> list[Claim]:
+    """Every rule-based reason the stock could lag the index."""
     claims = _quant_claims(pack, False) + _fundamental_claims(pack, False) + _news_claims(pack, False)
-    f, sym = pack.features, _sym(pack)
-    vol = f.get("vol_1y")
-    p = pack.find(pack.price_passages, "annualised volatility")
-    if vol is not None and p is not None and vol > 0.30:
-        claims.append(
-            Claim(
-                f"{sym} annualised volatility is {pct(vol, signed=False)}, so short-term swings can easily overwhelm any edge.",
-                "bear",
-                "Bear",
-                [p.passage_id],
-                0.3,
-                "quant",
-            )
+    vol = pack.features.get("vol_1y")
+    passage = pack.find(pack.price_passages, "annualised volatility")
+    if vol is not None and passage is not None and vol > TH.high_volatility:
+        text = (
+            f"{symbol(pack.ticker)} annualised volatility is {pct(vol, signed=False)}, so short-term swings can easily overwhelm any edge."
         )
+        claims.append(_claim(text, "bear", "Bear", passage.passage_id, 0.3, "quant"))
     return claims + [c for c in _macro_claims(pack) if c.stance == "bear"]
 
 
-def rule_based_skeptic(pack: EvidencePack) -> list[Claim]:
-    f, sym, out = pack.features, _sym(pack), []
+def _context_claims(pack: EvidencePack) -> list[Claim]:
+    """Official NSE records: cited as context, never as a forecast signal."""
+    out: list[Claim] = []
     check = pack.find(pack.official_passages, "price cross-check")
     if check is not None:
-        out.append(Claim(f"Data check: {check.text}", "neutral", "Skeptic", [check.passage_id], 0.1, "model"))
-    for p in pack.official_passages:
-        if "corporate action" in p.text:
-            out.append(
-                Claim(
-                    f"Official NSE record, context only (already reflected in the price, not a forecast signal): {p.text}",
-                    "neutral",
-                    "Skeptic",
-                    [p.passage_id],
-                    0.1,
-                    "model",
-                )
-            )
+        out.append(_claim(f"Data check: {check.text}", "neutral", "Skeptic", check.passage_id, 0.1, "model"))
+    for passage in pack.official_passages:
+        if "corporate action" in passage.text:
+            text = f"Official NSE record, context only (already reflected in the price, not a forecast signal): {passage.text}"
+            out.append(_claim(text, "neutral", "Skeptic", passage.passage_id, 0.1, "model"))
+    return out
+
+
+def rule_based_skeptic(pack: EvidencePack) -> list[Claim]:
+    """Challenges to both sides: what is priced in, amplified risk, and how weak the signal is."""
+    f, sym = pack.features, symbol(pack.ticker)
+    out = _context_claims(pack)
     rsi = f.get("rsi_14")
-    p = pack.find(pack.price_passages, "RSI")
-    if rsi is not None and p is not None:
-        if rsi >= 70:
-            out.append(
-                Claim(
-                    f"{sym} 14-day RSI is {rsi:.1f}: overbought, so part of the good news may already be priced in.",
-                    "bear",
-                    "Skeptic",
-                    [p.passage_id],
-                    0.3,
-                    "quant",
-                )
-            )
-        elif rsi <= 30:
-            out.append(
-                Claim(
-                    f"{sym} 14-day RSI is {rsi:.1f}: oversold, so the selling may be overdone and a bounce is possible.",
-                    "bull",
-                    "Skeptic",
-                    [p.passage_id],
-                    0.3,
-                    "quant",
-                )
-            )
+    passage = pack.find(pack.price_passages, "RSI")
+    if rsi is not None and passage is not None:
+        if rsi >= TH.rsi_overbought:
+            text = f"{sym} 14-day RSI is {rsi:.1f}: overbought, so part of the good news may already be priced in."
+            out.append(_claim(text, "bear", "Skeptic", passage.passage_id, 0.3, "quant"))
+        elif rsi <= TH.rsi_oversold:
+            text = f"{sym} 14-day RSI is {rsi:.1f}: oversold, so the selling may be overdone and a bounce is possible."
+            out.append(_claim(text, "bull", "Skeptic", passage.passage_id, 0.3, "quant"))
     beta = f.get("beta_1y")
-    p = pack.find(pack.price_passages, "beta")
-    if beta is not None and p is not None and beta > 1.15:
-        out.append(
-            Claim(
-                f"{sym} beta to the {BENCHMARK_NAME} over 1 year is {beta:.2f}: it amplifies market moves, so a market-wide fall would hit it harder.",
-                "neutral",
-                "Skeptic",
-                [p.passage_id],
-                0.2,
-                "quant",
-            )
+    passage = pack.find(pack.price_passages, "beta")
+    if beta is not None and passage is not None and beta > TH.high_beta:
+        text = (
+            f"{sym} beta to the {BENCHMARK_NAME} over 1 year is {beta:.2f}: it amplifies market moves, "
+            "so a market-wide fall would hit it harder."
         )
-    p = pack.find(pack.model_passages, "Brier")
-    if p is not None:
-        out.append(
-            Claim(
-                "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
-                "neutral",
-                "Skeptic",
-                [p.passage_id],
-                0.2,
-                "model",
-            )
+        out.append(_claim(text, "neutral", "Skeptic", passage.passage_id, 0.2, "quant"))
+    passage = pack.find(pack.model_passages, "Brier")
+    if passage is not None:
+        text = (
+            "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score "
+            "versus a coin flip), so the forecast stays modest."
         )
+        out.append(_claim(text, "neutral", "Skeptic", passage.passage_id, 0.2, "model"))
     rel1 = f.get("rel_1m")
-    p = pack.find(pack.price_passages, "1-month return")
-    if rel1 is not None and p is not None and abs(rel1) > 0.05:
-        out.append(
-            Claim(
-                f"{sym} 1-month return was {pct(f['ret_1m'])} versus {pct(f['idx_ret_1m'])} for the {BENCHMARK_NAME}; a short-term move this large often partly reverses.",
-                "bear" if rel1 > 0 else "bull",
-                "Skeptic",
-                [p.passage_id],
-                0.25,
-                "quant",
-            )
+    passage = pack.find(pack.price_passages, "1-month return")
+    if rel1 is not None and passage is not None and abs(rel1) > TH.big_one_month_move:
+        text = (
+            f"{sym} 1-month return was {pct(f['ret_1m'])} versus {pct(f['idx_ret_1m'])} for the {BENCHMARK_NAME}; "
+            "a short-term move this large often partly reverses."
         )
+        out.append(_claim(text, "bear" if rel1 > 0 else "bull", "Skeptic", passage.passage_id, 0.25, "quant"))
     return out
 
 
@@ -327,6 +264,7 @@ class DebateStats:
     failed_roles: list[str] = field(default_factory=list)
 
     def record(self, role: str, claims: list[Claim] | None) -> list[Claim]:
+        """Count one debate task; ``None`` means Gemini failed and the rule-based claims were used."""
         self.llm_tasks += 1
         if claims is None:
             self.failed_roles.append(role)
@@ -361,9 +299,8 @@ def _llm_claims(
         if not isinstance(item, dict) or not item.get("text"):
             continue
         cites = [str(c).strip("[] ") for c in (item.get("citations") or []) if c]
-        stance = item.get("stance") if item.get("stance") in ("bull", "bear", "neutral") else default_stance
-        if role != "Skeptic":
-            stance = default_stance
+        raw_stance = str(item.get("stance", ""))
+        stance = raw_stance if role == "Skeptic" and raw_stance in ("bull", "bear", "neutral") else default_stance
         try:
             strength = float(item.get("strength", 0.5))
         except (TypeError, ValueError):

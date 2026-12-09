@@ -31,6 +31,7 @@ USER_AGENT = "Mozilla/5.0 (research-desk hackathon project; educational use)"
 
 
 def clean_html(text: str) -> str:
+    """Strip tags and entities from an RSS summary."""
     return _WS.sub(" ", html.unescape(_TAG.sub(" ", text or ""))).strip()
 
 
@@ -39,6 +40,7 @@ def _norm_title(title: str) -> str:
 
 
 def dedupe(docs: list[Document]) -> list[Document]:
+    """Drop repeated headlines (same normalised title), keeping the first."""
     seen: set[str] = set()
     out: list[Document] = []
     for d in docs:
@@ -68,6 +70,7 @@ def _parse_date(value: Any) -> datetime | None:
 
 
 def fetch_google_news(query: str, ticker: str | None, max_items: int = 8) -> list[Document]:
+    """Recent Google News RSS headlines for a query, as documents."""
     import feedparser
 
     url = f"https://news.google.com/rss/search?q={quote_plus(query + ' when:30d')}&hl=en-IN&gl=IN&ceid=IN:en"
@@ -101,6 +104,7 @@ def fetch_google_news(query: str, ticker: str | None, max_items: int = 8) -> lis
 
 
 def fetch_yfinance_news(ticker: str, max_items: int = 6) -> list[Document]:
+    """Recent Yahoo Finance headlines for a stock, as documents."""
     try:
         import yfinance as yf
 
@@ -185,6 +189,7 @@ def fetch_nse_announcements(ticker: str, max_items: int = 5) -> list[Document]:
 
 
 def fetch_rbi_press_releases(max_items: int = 10) -> list[Document]:
+    """Latest RBI press releases from the official RSS feed, as documents."""
     import feedparser
 
     try:

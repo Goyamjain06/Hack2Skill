@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
 
 def utcnow() -> datetime:
+    """Timezone-aware current time in UTC."""
     return datetime.now(UTC)
 
 
 class DocKind(StrEnum):
+    """Where a document came from."""
+
     PRICE = "price"  # computed from market data
     FUNDAMENTAL = "fundamental"  # company metrics from the data provider
     NEWS = "news"
@@ -23,6 +26,8 @@ class DocKind(StrEnum):
 
 
 class Status(StrEnum):
+    """The Manipulation Guard's decision about a document."""
+
     ACCEPTED = "ACCEPTED"  # may be used as evidence
     UNVERIFIED = "UNVERIFIED"  # kept out until corroborated
     QUARANTINED = "QUARANTINED"  # hostile content (prompt injection); never shown to the LLM
@@ -30,6 +35,8 @@ class Status(StrEnum):
 
 @dataclass
 class Document:
+    """One source item (price stats, news, filing, post, ...) with provenance."""
+
     doc_id: str
     kind: DocKind
     source_name: str
@@ -43,6 +50,7 @@ class Document:
 
     @property
     def full_text(self) -> str:
+        """Title and body together, as reviewed by the guard."""
         if self.text and self.text.strip() != self.title.strip():
             return f"{self.title}. {self.text}" if self.title else self.text
         return self.title or self.text
@@ -50,6 +58,8 @@ class Document:
 
 @dataclass
 class Passage:
+    """A citable piece of a document, addressed as ``<DOCID>#pN``."""
+
     passage_id: str  # "<doc_id>#p<n>"
     doc_id: str
     text: str
@@ -57,6 +67,8 @@ class Passage:
 
 @dataclass
 class GuardVerdict:
+    """The guard's decision about one document, with reasons and flags."""
+
     doc_id: str
     status: Status
     credibility: float
@@ -66,6 +78,8 @@ class GuardVerdict:
 
 @dataclass
 class Claim:
+    """One argument from an agent, with the passages it cites and whether it passed verification."""
+
     text: str
     stance: str  # "bull" | "bear" | "neutral"
     agent: str
@@ -78,6 +92,8 @@ class Claim:
 
 @dataclass
 class MacroEvent:
+    """A policy-rate move found in the feed, with its verification status and recency weight."""
+
     kind: str  # "rate_hike" | "rate_cut"
     bps: int
     doc_id: str
@@ -90,6 +106,8 @@ class MacroEvent:
 
 @dataclass
 class Forecast:
+    """The judge's committed, testable probability for one stock, with its reasoning."""
+
     ticker: str
     name: str
     sector: str
@@ -110,10 +128,12 @@ class Forecast:
 
     @property
     def direction(self) -> str:
+        """``Outperform`` or ``Underperform`` (which side of 50% the forecast is on)."""
         return "Outperform" if self.p_outperform >= 0.5 else "Underperform"
 
     @property
     def confidence_label(self) -> str:
+        """Low / moderate / higher, from the distance to 50%."""
         edge = abs(self.p_outperform - 0.5)
         if edge < 0.05:
             return "Low (close to a coin flip)"
@@ -122,10 +142,12 @@ class Forecast:
         return "Higher (still uncertain)"
 
     def headline(self) -> str:
+        """One-line summary of the forecast."""
         pct = round(self.p_outperform * 100)
         return f"{pct}% probability that {self.name} beats the {self.benchmark} over the next {self.horizon_days} trading days"
 
     def to_dict(self) -> dict[str, Any]:
+        """JSON-ready form, used for the downloadable forecasts file."""
         d = asdict(self)
         d["direction"] = self.direction
         d["confidence"] = self.confidence_label
@@ -135,6 +157,8 @@ class Forecast:
 
 @dataclass
 class Position:
+    """One paper holding with its size, price and stop-loss."""
+
     ticker: str
     name: str
     sector: str
@@ -148,6 +172,8 @@ class Position:
 
 @dataclass
 class StressResult:
+    """Loss of the paper portfolio in one stress scenario, and whether it fits the budget."""
+
     name: str
     loss_pct: float  # negative number = loss
     within_limit: bool
@@ -156,6 +182,8 @@ class StressResult:
 
 @dataclass
 class Portfolio:
+    """The risk-limited paper portfolio, its stress tests and notes."""
+
     positions: list[Position]
     cash_inr: float
     capital_inr: float
@@ -165,9 +193,11 @@ class Portfolio:
 
     @property
     def gross_exposure(self) -> float:
+        """Share of capital invested (the rest is cash)."""
         return sum(p.weight for p in self.positions)
 
     def to_dict(self) -> dict[str, Any]:
+        """JSON-ready form, used for the downloadable portfolio file."""
         d = asdict(self)
         d["gross_exposure"] = self.gross_exposure
         return d

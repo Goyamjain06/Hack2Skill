@@ -35,6 +35,7 @@ def _to_float(s: str) -> float | None:
 
 
 def material_numbers(text: str) -> list[float]:
+    """Numbers in a claim that must appear in its cited passage (years and tiny counts excluded)."""
     out = []
     for m in _MATERIAL_NUMBER.findall(text):
         if re.fullmatch(r"(19|20)\d\d", m):  # years are context, not claims
@@ -51,22 +52,29 @@ def _number_supported(value: float, passage_numbers: list[float]) -> bool:
 
 @dataclass
 class CitationReport:
+    """How many claims passed or failed the citation check, and why."""
+
     total: int
     verified: int
     rejected: int
 
     @property
     def faithfulness(self) -> float:
+        """Share of checked claims that passed (1.0 when nothing was checked)."""
         return self.verified / self.total if self.total else 1.0
 
 
 class CitationVerifier:
+    """No source, no claim: every claim must be supported by the passages it cites."""
+
     name = "Citation Verifier"
 
     def __init__(self, min_overlap: float = 0.2) -> None:
+        """``min_overlap`` is the share of a claim's key terms that must appear in the cited text."""
         self.min_overlap = min_overlap
 
     def check(self, claim: Claim, store: DocumentStore, verdicts: dict[str, GuardVerdict]) -> tuple[bool, str]:
+        """Return ``(passed, reason)`` for one claim against the passages it cites."""
         if not claim.citations:
             return False, "No citation: unsourced claims are treated as hallucinations."
         passages = []
@@ -104,7 +112,9 @@ class CitationVerifier:
     def verify(
         self, claims: list[Claim], store: DocumentStore, verdicts: dict[str, GuardVerdict]
     ) -> tuple[list[Claim], list[Claim], CitationReport]:
-        verified, rejected = [], []
+        """Check every claim, drop exact duplicates, and split them into verified and rejected."""
+        verified: list[Claim] = []
+        rejected: list[Claim] = []
         seen: set[str] = set()
         for claim in claims:
             ok, note = self.check(claim, store, verdicts)

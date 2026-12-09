@@ -1,0 +1,112 @@
+"""Pure helpers that turn desk results into table rows and one-line text summaries.
+
+Every chart in the app has a text summary under it, so the information never
+depends on seeing colours or shapes. Nothing here calls Streamlit.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from typing import Any
+
+from research_desk.config import BENCHMARK_NAME, symbol
+from research_desk.models import Forecast, Status
+
+#: Forecasts this close to 50% are described as "about a coin flip".
+NEAR_COIN_FLIP_POINTS = 2.0
+#: Ignore forecast moves smaller than this (probability, not points) in the "What changed" table.
+MIN_VISIBLE_CHANGE = 0.0005
+
+
+def pct(x: float, signed: bool = False) -> str:
+    """Whole-percent label (``0.553`` -> ``"55%"``); signed shows one decimal, e.g. ``"+5.3%"``."""
+    return f"{x * 100:+.1f}%" if signed else f"{x * 100:.0f}%"
+
+
+def guard_counts(statuses: Iterable[Status]) -> dict[Status, int]:
+    """How many documents ended in each guard status (every status present, zero if unused)."""
+    counts = dict.fromkeys(Status, 0)
+    for status in statuses:
+        counts[status] += 1
+    return counts
+
+
+def forecast_rows(forecasts: Iterable[Forecast]) -> list[dict[str, Any]]:
+    """Rows for the forecast chart; ``Label`` repeats the direction as an arrow so colour is not needed."""
+    rows = []
+    for fc in forecasts:
+        points = round((fc.p_outperform - 0.5) * 100, 1)
+        arrow = "▲" if points >= 0 else "▼"
+        rows.append(
+            {
+                "Stock": symbol(fc.ticker),
+                "Company": fc.name,
+                "Probability": fc.p_outperform,
+                "Points vs coin flip": points,
+                "Lean": fc.direction,
+                "Label": f"{arrow} {pct(fc.p_outperform)}",
+            }
+        )
+    return rows
+
+
+def forecast_summary(forecasts: Iterable[Forecast], top: int = 3) -> str:
+    """One sentence naming the strongest leans either way and how many are near a coin flip."""
+    ranked = sorted(forecasts, key=lambda f: f.p_outperform, reverse=True)
+    if not ranked:
+        return "No forecasts yet."
+    ups = [f for f in ranked if (f.p_outperform - 0.5) * 100 > NEAR_COIN_FLIP_POINTS]
+    downs = [f for f in reversed(ranked) if (0.5 - f.p_outperform) * 100 > NEAR_COIN_FLIP_POINTS]
+    near = len(ranked) - len(ups) - len(downs)
+
+    def names(items: list[Forecast]) -> str:
+        return ", ".join(f"{symbol(f.ticker)} {pct(f.p_outperform)}" for f in items[:top])
+
+    parts = []
+    if ups:
+        parts.append(f"Most likely to beat the {BENCHMARK_NAME}: {names(ups)}.")
+    if downs:
+        parts.append(f"Most likely to lag it: {names(downs)}.")
+    parts.append(f"{near} of {len(ranked)} stocks are within {NEAR_COIN_FLIP_POINTS:.0f} points of a coin flip.")
+    return " ".join(parts)
+
+
+def change_rows(before: Mapping[str, float], after: Mapping[str, float]) -> list[dict[str, Any]]:
+    """Forecasts that moved after a feed item, as table rows."""
+    rows = []
+    for ticker, old in before.items():
+        new = after.get(ticker)
+        if new is None or abs(new - old) < MIN_VISIBLE_CHANGE:
+            continue
+        rows.append({"Stock": symbol(ticker), "Before": pct(old), "After": pct(new), "Change (pts)": round((new - old) * 100, 1)})
+    return rows
+
+
+def judge_steps(fc: Forecast) -> list[dict[str, Any]]:
+    """The judge's arithmetic from a coin flip to the final probability, as table rows."""
+    steps: list[dict[str, Any]] = [{"Step": "Start: coin flip", "Points": 50.0}]
+    steps += [{"Step": label, "Points": round(delta * 100, 1)} for label, delta in fc.adjustments]
+    steps.append({"Step": "Final probability (clipped to 30–70%)", "Points": round(fc.p_outperform * 100, 1)})
+    return steps
+
+
+def sector_summary(weights: Mapping[str, float], cash_share: float) -> str:
+    """Sentence describing the paper portfolio's sector weights (weights in percent of capital)."""
+    if not weights:
+        return f"No positions: {pct(cash_share)} of capital stays in cash."
+    ordered = sorted(weights.items(), key=lambda kv: kv[1], reverse=True)
+    listed = ", ".join(f"{sector} {weight:.1f}%" for sector, weight in ordered)
+    return f"Sector weights: {listed}. Cash: {pct(cash_share)}. No sector may exceed 35%."
+
+
+def calibration_summary(bins: Iterable[Mapping[str, Any]]) -> str:
+    """Sentence comparing forecast and observed hit rates from the weakest to the strongest signal bucket."""
+    rows = list(bins)
+    if not rows:
+        return "Not enough history to measure calibration."
+    first, last = rows[0], rows[-1]
+    return (
+        f"In the weakest signal bucket ({first['bucket']}) {float(first['observed']) * 100:.0f}% of past calls beat the index "
+        f"(forecast {float(first['p_mean']) * 100:.0f}%); in the strongest ({last['bucket']}) "
+        f"{float(last['observed']) * 100:.0f}% did (forecast {float(last['p_mean']) * 100:.0f}%)."
+    )

@@ -23,8 +23,9 @@ W_MOM, W_REV, W_VOL, W_DMA = 126, 21, 252, 200
 K_GRID = (0.25, 0.5, 0.75, 1.0)
 
 
-def _sigmoid(x: np.ndarray | float) -> np.ndarray | float:
-    return 1.0 / (1.0 + np.exp(-x))
+def _sigmoid(x: np.ndarray) -> np.ndarray:
+    """Element-wise logistic function."""
+    return np.asarray(1.0 / (1.0 + np.exp(-x)), dtype=float)
 
 
 def raw_score(rel_6m: float | None, rel_1m: float | None, dist_200dma: float | None, vol_1y: float | None) -> float:
@@ -42,18 +43,21 @@ def raw_score(rel_6m: float | None, rel_1m: float | None, dist_200dma: float | N
 
 
 def probability(score: float, k: float) -> float:
-    return float(0.5 + k * (_sigmoid(score) - 0.5))
+    """Shrunk probability ``0.5 + k * (sigmoid(score) - 0.5)``."""
+    return float(0.5 + k * (_sigmoid(np.asarray(score)) - 0.5))
 
 
 @dataclass
 class CalibrationReport:
+    """Out-of-sample quality of the quant signal and the shrinkage chosen for it."""
+
     k: float
     brier_model: float  # out-of-sample
     brier_coinflip: float
     n_train: int
     n_test: int
     hit_rate: float
-    bins: list[dict[str, float]] = field(default_factory=list)
+    bins: list[dict[str, float | str]] = field(default_factory=list)
     note: str = ""
 
     @property
@@ -62,6 +66,7 @@ class CalibrationReport:
         return 1 - self.brier_model / self.brier_coinflip if self.brier_coinflip else 0.0
 
     def summary(self) -> str:
+        """One citable sentence describing the backtest result."""
         return (
             f"Out-of-sample Brier score {self.brier_model:.4f} versus {self.brier_coinflip:.4f} for a coin flip "
             f"(skill {self.skill * 100:+.1f}%) over {self.n_test} historical 4-week forecasts; shrinkage factor {self.k:.2f}."
@@ -91,12 +96,16 @@ def _panel(prices: pd.DataFrame, horizon: int, step: int) -> pd.DataFrame:
     if not rows:
         return pd.DataFrame()
     panel = pd.concat(rows).sort_index()
-    panel["score"] = [raw_score(r.rel_6m, r.rel_1m, r.dist, r.vol) for r in panel.itertuples(index=False)]
+    panel["score"] = [
+        raw_score(float(r6), float(r1), float(dist), float(vol))
+        for r6, r1, dist, vol in zip(panel["rel_6m"], panel["rel_1m"], panel["dist"], panel["vol"], strict=True)
+    ]
     panel["y"] = (panel["fwd"] > 0).astype(float)
     return panel
 
 
 def calibrate(prices: pd.DataFrame, cfg: ForecastConfig | None = None, train_frac: float = 0.6) -> CalibrationReport:
+    """Walk-forward backtest: choose the shrinkage on older data, score it on newer data."""
     cfg = cfg or ForecastConfig()
     panel = _panel(prices, cfg.horizon_days, cfg.backtest_step_days)
     if len(panel) < 40:
@@ -118,7 +127,7 @@ def calibrate(prices: pd.DataFrame, cfg: ForecastConfig | None = None, train_fra
     y = test["y"].to_numpy()
     hits = float(np.mean((p_test >= 0.5) == (y == 1)))
     # Reliability by signal quintile: does a stronger signal actually beat the index more often?
-    bins = []
+    bins: list[dict[str, float | str]] = []
     order = np.argsort(p_test, kind="stable")
     for q, idx in enumerate(np.array_split(order, 5), start=1):
         if len(idx):

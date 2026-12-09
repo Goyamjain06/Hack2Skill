@@ -18,19 +18,19 @@ import math
 import numpy as np
 import pandas as pd
 
-from research_desk.config import BENCHMARK, RATE_SHOCK_50BPS, RiskLimits
+from research_desk.config import (
+    BENCHMARK,
+    METRICS_LOOKBACK_DAYS,
+    MIN_METRIC_DAYS,
+    RATE_SHOCK_50BPS,
+    REPLAY_LOOKBACK_DAYS,
+    REPLAY_WINDOW_DAYS,
+    RiskLimits,
+    symbol,
+)
 from research_desk.models import Forecast, Portfolio, Position, StressResult
 
 log = logging.getLogger(__name__)
-
-#: Trading days of history used for portfolio metrics (about one year).
-METRICS_LOOKBACK_DAYS = 252
-#: Trading days replayed in the historical stress test (about two years).
-REPLAY_LOOKBACK_DAYS = 504
-#: Window length of the historical stress test (about four weeks).
-REPLAY_WINDOW_DAYS = 20
-#: Fewer usable days than this and metrics are reported as unavailable.
-MIN_METRIC_DAYS = 20
 
 EMPTY_METRICS = {
     "expected_volatility": 0.0,
@@ -89,9 +89,12 @@ def _cap_weights(raw: dict[str, float], sectors: dict[str, str], limits: RiskLim
 
 
 class RiskManager:
+    """Sizes the paper portfolio within hard limits and stress-tests it."""
+
     name = "Risk Manager"
 
     def __init__(self, limits: RiskLimits | None = None) -> None:
+        """Use the default limits unless others are given."""
         self.limits = limits or RiskLimits()
 
     def stress_tests(
@@ -107,11 +110,11 @@ class RiskManager:
             StressResult("Surprise RBI hike of +50 bps", hike, -hike <= lim, "Documented per-sector shock table (config.RATE_SHOCK_50BPS).")
         )
         if weights:
-            top = max(weights, key=weights.get)  # type: ignore[arg-type]
+            top = max(weights, key=lambda t: weights[t])
             blow = weights[top] * -0.30
             results.append(
                 StressResult(
-                    f"Single-stock blow-up: {top.replace('.NS', '')} falls 30%",
+                    f"Single-stock blow-up: {symbol(top)} falls 30%",
                     blow,
                     -blow <= lim,
                     "Largest position gaps down 30% (e.g. fraud confirmed).",
@@ -142,7 +145,7 @@ class RiskManager:
         vols = {f.ticker: max(float(features.get(f.ticker, {}).get("vol_1y") or 0.25), 0.10) for f in forecasts}
         betas = {f.ticker: float(features.get(f.ticker, {}).get("beta_1y") or 1.0) for f in forecasts}
         candidates = {f.ticker: (f.p_outperform - 0.5) / vols[f.ticker] for f in forecasts if f.p_outperform - 0.5 >= lim.min_edge}
-        skipped = [f.ticker.replace(".NS", "") for f in forecasts if f.ticker not in candidates]
+        skipped = [symbol(f.ticker) for f in forecasts if f.ticker not in candidates]
         if skipped:
             notes.append(f"Not held (P(beat) below {0.5 + lim.min_edge:.0%}): {', '.join(skipped)}.")
         weights = _cap_weights(candidates, sectors, lim)

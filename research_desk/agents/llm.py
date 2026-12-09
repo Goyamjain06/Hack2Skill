@@ -44,10 +44,13 @@ def _extract_json(text: str) -> Any:
 
 
 class LLMClient:
+    """Thin Gemini client: JSON answers, model fallback, retries, caching and usage counters."""
+
     def __init__(self, api_key: str | None = None, config: LLMConfig | None = None) -> None:
+        """Create a client; without a key (or the SDK) it stays disabled and the desk runs rule-based."""
         self.config = config or LLMConfig()
         self._key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-        self._client = None
+        self._client: Any = None
         self.model: str | None = None
         self.usage = {"calls": 0, "cached": 0, "failures": 0, "input_tokens": 0, "output_tokens": 0}
         self._cache: dict[str, Any] = {}
@@ -69,10 +72,12 @@ class LLMClient:
 
     @property
     def enabled(self) -> bool:
+        """True when a Gemini client could be created."""
         return self._client is not None
 
     @property
     def engine_name(self) -> str:
+        """Human-readable name of the engine, e.g. ``gemini:gemini-3.5-flash``."""
         if self.enabled and self.model:
             return f"gemini:{self.model}"
         return "rule-based (Gemini unavailable)" if self.enabled else "rule-based"
@@ -86,7 +91,7 @@ class LLMClient:
         extra: dict[str, Any] = {}
         if self._use_thinking_config:
             extra["thinking_config"] = types.ThinkingConfig(thinking_level=self.config.thinking_level)
-        return self._client.models.generate_content(  # type: ignore[union-attr]
+        return self._client.models.generate_content(
             model=model,
             contents=prompt,
             config=types.GenerateContentConfig(

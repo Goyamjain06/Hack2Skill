@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from research_desk.config import BENCHMARK, BENCHMARK_NAME, company_name
+from research_desk.config import BENCHMARK, BENCHMARK_NAME, company_name, symbol
 from research_desk.data.store import make_doc_id
 from research_desk.models import DocKind, Document, utcnow
 
@@ -110,15 +110,19 @@ def _rsi(series: pd.Series, window: int = 14) -> float | None:
     return float(100 - 100 / (1 + rs))
 
 
-def compute_features(prices: pd.DataFrame, ticker: str) -> dict[str, float | None]:
-    """Momentum, trend, volatility and risk features as of the last close."""
+def compute_features(prices: pd.DataFrame, ticker: str) -> dict[str, Any]:
+    """Momentum, trend, volatility and risk features as of the last close.
+
+    Values are floats (or ``None`` when there is not enough history), except
+    ``last_date``, the ISO date of the last close.
+    """
     s = prices[ticker].dropna()
     idx = prices[BENCHMARK].dropna()
     rets = s.pct_change().dropna()
     idx_rets = idx.pct_change().dropna()
-    feats: dict[str, float | None] = {
+    feats: dict[str, Any] = {
         "last_price": float(s.iloc[-1]),
-        "last_date": s.index[-1].strftime("%Y-%m-%d"),  # type: ignore[dict-item]
+        "last_date": pd.Timestamp(s.index[-1]).strftime("%Y-%m-%d"),
         "ret_1m": _ret(s, W_1M),
         "ret_3m": _ret(s, W_3M),
         "ret_6m": _ret(s, W_6M),
@@ -136,8 +140,9 @@ def compute_features(prices: pd.DataFrame, ticker: str) -> dict[str, float | Non
     if len(s) >= 200 and len(idx) >= 200:
         dma200 = float(s.tail(200).mean())
         feats["dma_200"] = dma200
-        feats["dist_200dma"] = float(s.iloc[-1] / dma200 - 1)
-        feats["rel_dist_200dma"] = feats["dist_200dma"] - float(idx.iloc[-1] / idx.tail(200).mean() - 1)
+        dist = float(s.iloc[-1] / dma200 - 1)
+        feats["dist_200dma"] = dist
+        feats["rel_dist_200dma"] = dist - float(idx.iloc[-1] / idx.tail(200).mean() - 1)
     else:
         feats["dma_200"] = feats["dist_200dma"] = feats["rel_dist_200dma"] = None
     joined = pd.concat([rets, idx_rets], axis=1, join="inner").tail(W_12M)
@@ -154,6 +159,7 @@ def compute_features(prices: pd.DataFrame, ticker: str) -> dict[str, float | Non
 
 
 def pct(x: float | None, signed: bool = True) -> str:
+    """Format a fraction as a percentage (``0.0123`` -> ``"+1.23%"``); ``"n/a"`` when missing."""
     if x is None or (isinstance(x, float) and np.isnan(x)):
         return "n/a"
     return f"{x * 100:+.2f}%" if signed else f"{x * 100:.2f}%"
@@ -161,7 +167,7 @@ def pct(x: float | None, signed: bool = True) -> str:
 
 def price_document(ticker: str, feats: dict[str, Any], fetched_at: datetime | None = None) -> Document:
     """One sentence per statistic so each can be cited on its own."""
-    sym = ticker.replace(".NS", "")
+    sym = symbol(ticker)
     lines = [
         f"{sym} last close was INR {feats['last_price']:.2f} on {feats['last_date']}.",
         f"{sym} 1-month return was {pct(feats['ret_1m'])} versus {pct(feats['idx_ret_1m'])} for the {BENCHMARK_NAME}.",
@@ -203,9 +209,10 @@ def _fmt_fundamental(label: str, value: Any) -> str:
 
 
 def fundamentals_document(ticker: str, fundamentals: dict[str, Any]) -> Document | None:
+    """One citable sentence per available fundamental; ``None`` if there are none."""
     if not fundamentals:
         return None
-    sym = ticker.replace(".NS", "")
+    sym = symbol(ticker)
     lines = [f"{sym} {label} is {_fmt_fundamental(label, v)}." for label, v in fundamentals.items()]
     return Document(
         doc_id=make_doc_id(DocKind.FUNDAMENTAL, ticker, f"{ticker}:{sorted(fundamentals.items())}"),

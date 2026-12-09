@@ -1,11 +1,14 @@
 """Explainer agent: plain language for a first-time investor, in English or Hindi.
 
 Rule-based templates always work; with Gemini configured, the model rewrites
-the *verified* facts in simpler words (never adding new ones), and the
-result still passes through the compliance guardrails.
+the *verified* facts in simpler words. Its text is fact-checked: if it contains
+a figure that is not in the facts it was given, the template is used instead.
+Either way the result passes through the compliance guardrails.
 """
 
 from __future__ import annotations
+
+import re
 
 from research_desk.agents import guardrails
 from research_desk.agents.llm import LLMClient
@@ -26,6 +29,7 @@ def _confidence_hi(p: float) -> str:
 
 
 def template_en(fc: Forecast) -> str:
+    """Plain-English explanation built only from the forecast's own verified facts."""
     bulls = [c for c in fc.verified_claims if c.stance == "bull"][:2]
     bears = [c for c in fc.verified_claims if c.stance == "bear"][:2]
     lines = [
@@ -49,6 +53,7 @@ def template_en(fc: Forecast) -> str:
 
 
 def template_hi(fc: Forecast) -> str:
+    """Plain-Hindi explanation built only from the forecast's own verified facts."""
     bull_n = sum(1 for c in fc.verified_claims if c.stance == "bull")
     bear_n = sum(1 for c in fc.verified_claims if c.stance == "bear")
     lines = [
@@ -68,8 +73,38 @@ def template_hi(fc: Forecast) -> str:
     return "\n\n".join(lines)
 
 
+_DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+_NUMBER = re.compile(r"\d+(?:,\d{2,3})*(?:\.\d+)?")
+#: Figures any explanation may use: the 50% coin flip, the 30–70% bounds, "NIFTY 50", "4 weeks", "20 trading days", "100".
+_STANDARD_FIGURES = (50.0, 30.0, 70.0, 4.0, 20.0, 100.0)
+#: Bare counts up to this size ("2 reasons") are not treated as factual figures.
+_MAX_PLAIN_COUNT = 10
+
+
+def unsupported_numbers(text: str, facts: str) -> list[str]:
+    """Figures in ``text`` that match no figure in ``facts`` (after rounding); Devanagari digits included."""
+    allowed = [float(m.replace(",", "")) for m in _NUMBER.findall(facts.translate(_DEVANAGARI_DIGITS))]
+    allowed += _STANDARD_FIGURES
+    plain = text.translate(_DEVANAGARI_DIGITS)
+    out = []
+    for match in _NUMBER.finditer(plain):
+        value = float(match.group().replace(",", ""))
+        is_percent = plain[match.end() : match.end() + 2].lstrip().startswith("%")
+        if value <= _MAX_PLAIN_COUNT and value.is_integer() and not is_percent:
+            continue
+        if not any(abs(value - a) <= max(0.6, 0.02 * a) for a in map(abs, allowed)):
+            out.append(match.group())
+    return out
+
+
 def explain(fc: Forecast, lang: str = "en", llm: LLMClient | None = None) -> tuple[str, list[str]]:
-    text = template_hi(fc) if lang == "hi" else template_en(fc)
+    """Explain a forecast for a first-time investor; returns ``(text, notes)``.
+
+    ``notes`` lists guardrail rewrites and, if the model's text was rejected by
+    the fact check, why the template was used instead.
+    """
+    template = template_hi(fc) if lang == "hi" else template_en(fc)
+    text, notes = template, []
     if llm is not None and llm.enabled:
         facts = "\n".join(f"- {c.text}" for c in fc.verified_claims[:8])
         language = "simple Hindi (Devanagari script)" if lang == "hi" else "simple English"
@@ -80,12 +115,21 @@ def explain(fc: Forecast, lang: str = "en", llm: LLMClient | None = None) -> tup
             f"Write in {language}.\nForecast: {fc.headline()} (confidence: {fc.confidence_label}).\n"
             f"Verified facts:\n<evidence>\n{facts}\n</evidence>\nItems ignored as unverified/hostile: {len(fc.held_out_docs)}.",
         )
-        if isinstance(data, dict) and isinstance(data.get("explanation"), str) and data["explanation"].strip():
-            text = data["explanation"].strip()
-    return guardrails.enforce(text, lang)
+        candidate = data.get("explanation") if isinstance(data, dict) else None
+        if isinstance(candidate, str) and candidate.strip():
+            invented = unsupported_numbers(candidate, f"{template}\n{fc.headline()}\n{facts}")
+            if invented:
+                notes.append(
+                    f"fact check: AI text used figures not in the verified facts ({', '.join(invented[:3])}), so the template was used"
+                )
+            else:
+                text = candidate.strip()
+    text, rewrites = guardrails.enforce(text, lang)
+    return text, notes + rewrites
 
 
 def portfolio_explainer(pf: Portfolio, lang: str = "en") -> str:
+    """Short plain-language summary of the paper portfolio and its limits."""
     n = len(pf.positions)
     cash_pct = pf.cash_inr / pf.capital_inr if pf.capital_inr else 1.0
     if lang == "hi":

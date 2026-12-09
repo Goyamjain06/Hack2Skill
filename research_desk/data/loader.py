@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from research_desk.config import UNIVERSE
+from research_desk.config import MIN_PRICE_HISTORY_DAYS, UNIVERSE, symbol
 from research_desk.data import fixtures, market, news, nse_mcp
 from research_desk.models import Document, utcnow
 
@@ -28,10 +28,6 @@ log = logging.getLogger(__name__)
 #: Last successful live snapshot, reused (and labelled as such) if a provider
 #: rate-limits us mid-demo. Better stale-but-real than synthetic.
 CACHE_PATH = Path(os.getenv("SIGNAL_DESK_CACHE", Path(__file__).resolve().parents[2] / ".cache" / "last_live_snapshot.pkl"))
-
-#: A stock needs at least this many daily closes to be analysed (momentum,
-#: volatility and the 200-day trend all need history).
-MIN_PRICE_HISTORY_DAYS = 60
 
 LIVE_SOURCES = [
     "Yahoo Finance via yfinance — NSE daily prices, NIFTY 50 index, company fundamentals, ticker news",
@@ -44,6 +40,8 @@ LIVE_SOURCES = [
 
 @dataclass
 class MarketSnapshot:
+    """Prices, fundamentals and documents from one fetch, with how they were obtained."""
+
     prices: pd.DataFrame
     features: dict[str, dict]
     documents: list[Document]
@@ -54,6 +52,7 @@ class MarketSnapshot:
 
     @property
     def tickers(self) -> list[str]:
+        """Stocks that have usable prices (the benchmark excluded)."""
         return list(self.features)
 
 
@@ -65,7 +64,7 @@ def usable_tickers(prices: pd.DataFrame, tickers: list[str], min_days: int = MIN
 def _company_docs(ticker: str) -> tuple[list[Document], list[str]]:
     docs: list[Document] = []
     errors: list[str] = []
-    query = UNIVERSE.get(ticker, {}).get("query", ticker.replace(".NS", ""))
+    query = UNIVERSE.get(ticker, {}).get("query", symbol(ticker))
     fundamentals = market.fetch_fundamentals(ticker)
     fdoc = market.fundamentals_document(ticker, fundamentals)
     if fdoc:

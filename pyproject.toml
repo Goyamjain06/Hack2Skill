@@ -14,8 +14,25 @@ line-length = 140
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "B", "UP", "SIM", "S"]
+# E/W/F: errors, B: bug patterns, UP: modern syntax, SIM: simplifications, S: security (bandit),
+# I: import order, C4: comprehensions, RET: returns, PIE/PERF: misc and performance smells,
+# D101-D103: every public class, method and function has a docstring.
+select = ["E", "F", "W", "B", "UP", "SIM", "S", "I", "C4", "RET", "PIE", "PERF", "D101", "D102", "D103"]
 ignore = ["E501", "S101", "S311", "SIM905"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S"]
+"tests/*" = ["S", "D"]
+
+[tool.mypy]
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+files = ["research_desk"]
+
+[tool.coverage.run]
+source = ["research_desk"]
+
+[tool.coverage.report]
+show_missing = false
+skip_covered = true

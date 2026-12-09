@@ -35,6 +35,8 @@ log = logging.getLogger(__name__)
 
 @dataclass
 class TickerAnalysis:
+    """Everything the desk produced for one stock."""
+
     pack: EvidencePack
     debate: dict[str, list[Claim]]
     citation_report: CitationReport
@@ -44,6 +46,8 @@ class TickerAnalysis:
 
 @dataclass
 class DeskResult:
+    """One full run of the desk: analyses, portfolio, guard verdicts and provenance."""
+
     analyses: dict[str, TickerAnalysis]
     portfolio: Portfolio
     verdicts: dict[str, GuardVerdict]
@@ -58,10 +62,12 @@ class DeskResult:
 
     @property
     def forecasts(self) -> list[Forecast]:
+        """Forecasts of every analysed stock."""
         return [a.forecast for a in self.analyses.values()]
 
     @property
     def citation_faithfulness(self) -> float:
+        """Share of all agent claims that passed the citation check."""
         total = sum(a.citation_report.total for a in self.analyses.values())
         ok = sum(a.citation_report.verified for a in self.analyses.values())
         return ok / total if total else 1.0
@@ -107,6 +113,7 @@ def make_user_document(
 
 
 def calibration_document(report: CalibrationReport) -> Document:
+    """The backtest result as a citable document, so agents can refer to it."""
     return Document(
         doc_id=make_doc_id(DocKind.MODEL, None, f"calibration:{report.summary()}"),
         kind=DocKind.MODEL,
@@ -117,7 +124,10 @@ def calibration_document(report: CalibrationReport) -> Document:
 
 
 class ResearchDesk:
+    """Runs the whole pipeline: guard, research, debate, verification, judge, risk."""
+
     def __init__(self, llm: LLMClient | None = None, limits: RiskLimits | None = None, cfg: ForecastConfig | None = None) -> None:
+        """Without an LLM client every agent uses its rule-based version."""
         self.llm = llm
         self.limits = limits or RiskLimits()
         self.cfg = cfg or ForecastConfig()
@@ -134,6 +144,7 @@ class ResearchDesk:
         deep_dive: set[str] | frozenset[str] = frozenset(),
         calibration: CalibrationReport | None = None,
     ) -> DeskResult:
+        """Analyse every stock in the snapshot; Gemini debates only the ``deep_dive`` stocks."""
         timings: dict[str, float] = {}
         t0 = time.perf_counter()
         calibration = calibration or calibrate(snapshot.prices, self.cfg)
@@ -161,9 +172,9 @@ class ResearchDesk:
             verified, rejected, report = self.verifier.verify(claims, store, verdicts)
             staged.append((ticker, pack, debate, stats, verified, rejected, report))
 
-        # Centre evidence adjustments across the universe (needs >= 4 names to be meaningful).
+        # Centre evidence adjustments across the universe (needs a few names to be meaningful).
         debate_center = macro_center = 0.0
-        if len(staged) >= 4:
+        if len(staged) >= self.cfg.min_stocks_to_centre:
             raws = [self.judge.raw_adjustments(pack, verified) for _, pack, _, _, verified, *_ in staged]
             debate_center = sum(r[0] for r in raws) / len(raws)
             macro_center = sum(r[1] for r in raws) / len(raws)

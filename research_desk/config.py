@@ -35,10 +35,17 @@ UNIVERSE: dict[str, dict[str, str]] = {
 
 
 def company_name(ticker: str) -> str:
+    """Display name of a universe ticker (the ticker itself if unknown)."""
     return UNIVERSE.get(ticker, {}).get("name", ticker)
 
 
+def symbol(ticker: str) -> str:
+    """NSE symbol without the Yahoo suffix, e.g. ``"TCS.NS"`` -> ``"TCS"``."""
+    return ticker.removesuffix(".NS")
+
+
 def sector_of(ticker: str) -> str:
+    """Sector of a universe ticker ("Other" if unknown)."""
     return UNIVERSE.get(ticker, {}).get("sector", "Other")
 
 
@@ -59,15 +66,33 @@ def company_aliases(ticker: str) -> set[str]:
     """Lower-case names a headline might use for this company."""
     meta = UNIVERSE.get(ticker, {})
     name = meta.get("name", "").lower()
-    aliases = {ticker.replace(".NS", "").lower(), name} | _EXTRA_ALIASES.get(ticker, set())
+    aliases = {symbol(ticker).lower(), name} | _EXTRA_ALIASES.get(ticker, set())
     if ticker not in ("LT.NS", "SBIN.NS", "HDFCBANK.NS", "ICICIBANK.NS", "BHARTIARTL.NS") and name:
         aliases.add(name.split()[0])
     return {a for a in aliases if len(a) >= 3}
 
 
 def mentions_company(text: str, ticker: str) -> bool:
+    """True if ``text`` names the company by symbol, name or a common alias."""
     low = text.lower()
     return any(re.search(rf"(?<![a-z]){re.escape(a)}(?![a-z])", low) for a in company_aliases(ticker))
+
+
+# --------------------------------------------------------------------------
+# App
+# --------------------------------------------------------------------------
+#: Most items one browser session may add to the live feed (keeps a shared demo responsive).
+MAX_FEED_ITEMS = 50
+#: Seconds that fetched market data and the calibration stay cached in the app.
+CACHE_TTL_SECONDS = 1800
+
+
+def offline_mode() -> bool:
+    """True when SIGNAL_DESK_OFFLINE=1: the app starts on synthetic fixtures (tests, demos without internet).
+
+    Read on every call, not at import time, so setting the variable after this module was imported still works.
+    """
+    return os.getenv("SIGNAL_DESK_OFFLINE", "") == "1"
 
 
 # --------------------------------------------------------------------------
@@ -75,12 +100,57 @@ def mentions_company(text: str, ticker: str) -> bool:
 # --------------------------------------------------------------------------
 @dataclass(frozen=True)
 class ForecastConfig:
+    """How the judge turns evidence into a probability."""
+
     horizon_days: int = 20  # ~4 trading weeks
     prob_floor: float = 0.30  # never more confident than 70/30 on a 4-week call
     prob_ceiling: float = 0.70
     max_debate_adjustment: float = 0.05
     max_macro_adjustment: float = 0.06
     backtest_step_days: int = 20
+    #: Probability points per unit of net (strength x weight) verified evidence.
+    debate_points_per_unit: float = 0.015
+    #: Centre adjustments across stocks only when at least this many are covered.
+    min_stocks_to_centre: int = 4
+
+
+#: How much each kind of verified claim counts in the judge's debate adjustment.
+#: Quant and model claims are already inside the base rate, so they are absent.
+EVIDENCE_WEIGHTS: dict[str, float] = {"news": 1.0, "filing": 1.2, "fundamental": 0.8, "llm": 0.5}
+
+
+@dataclass(frozen=True)
+class EvidenceThresholds:
+    """When a number is notable enough for an agent to argue from it.
+
+    Percent-valued fundamentals are compared in percent units (15.0 = 15%);
+    returns, volatility and distances are fractions (0.30 = 30%).
+    """
+
+    roe_strong_pct: float = 15.0
+    earnings_growth_strong_pct: float = 10.0
+    revenue_growth_strong_pct: float = 8.0
+    pe_rich: float = 40.0
+    debt_equity_high: float = 100.0
+    min_relative_move: float = 0.01
+    min_trend_distance: float = 0.01
+    high_volatility: float = 0.30
+    rsi_overbought: float = 70.0
+    rsi_oversold: float = 30.0
+    high_beta: float = 1.15
+    big_one_month_move: float = 0.05
+    news_sentiment: float = 0.34
+
+
+# --------------------------------------------------------------------------
+# Research and data
+# --------------------------------------------------------------------------
+#: Headlines older than this are not used as evidence for a 4-week call.
+NEWS_MAX_AGE_DAYS = 30
+#: A policy event's weight halves every this many days (markets price news in quickly).
+MACRO_HALF_LIFE_DAYS = 7.0
+#: A stock needs at least this many daily closes to be analysed.
+MIN_PRICE_HISTORY_DAYS = 60
 
 
 # --------------------------------------------------------------------------
@@ -88,6 +158,8 @@ class ForecastConfig:
 # --------------------------------------------------------------------------
 @dataclass(frozen=True)
 class RiskLimits:
+    """Hard limits of the paper portfolio (all weights are fractions of capital)."""
+
     capital_inr: float = 1_000_000.0  # virtual paper capital
     max_position: float = 0.15  # max weight per stock
     max_sector: float = 0.35  # max weight per sector
@@ -96,6 +168,16 @@ class RiskLimits:
     max_drawdown: float = 0.10  # stress loss / drawdown budget
     stop_loss: float = 0.08  # per-position paper stop
     risk_free_rate: float = 0.06  # annual, assumption used for Sharpe
+
+
+#: Trading days of history used for portfolio metrics (about one year).
+METRICS_LOOKBACK_DAYS = 252
+#: Trading days replayed in the historical stress test (about two years).
+REPLAY_LOOKBACK_DAYS = 504
+#: Window length of the historical stress test (about four weeks).
+REPLAY_WINDOW_DAYS = 20
+#: Fewer usable days than this and portfolio metrics are reported as unavailable.
+MIN_METRIC_DAYS = 20
 
 
 #: Heuristic 4-week probability shift per +25 bps policy-rate change, by
@@ -132,6 +214,8 @@ RATE_SHOCK_50BPS: dict[str, float] = {
 # --------------------------------------------------------------------------
 @dataclass(frozen=True)
 class LLMConfig:
+    """Gemini settings. The desk works without a key (rule-based agents)."""
+
     #: Tried in order until one works. Override with GEMINI_MODEL.
     models: tuple[str, ...] = field(
         default_factory=lambda: tuple(
