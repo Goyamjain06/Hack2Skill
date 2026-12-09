@@ -47,7 +47,7 @@
     "stress_tests": [
       {
         "name": "Market crash: NIFTY 50 falls 10%",
-        "loss_pct": -0.02718306284419674,
+        "loss_pct": -0.027183076758495697,
         "within_limit": true,
         "detail": "Loss = sum(weight x beta x -10%)."
       },

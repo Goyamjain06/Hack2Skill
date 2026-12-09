@@ -19,7 +19,7 @@
       "p_outperform": 0.481,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4811,
       "adjustments": [
@@ -132,7 +132,7 @@
       "p_outperform": 0.5636,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5238,
       "adjustments": [
@@ -313,10 +313,10 @@
       "ticker": "INFY.NS",
       "name": "Infosys",
       "sector": "IT",
-      "p_outperform": 0.5058,
+      "p_outperform": 0.5057,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5106,
       "adjustments": [
@@ -466,7 +466,7 @@
       "p_outperform": 0.5122,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5134,
       "adjustments": [
@@ -628,7 +628,7 @@
       "p_outperform": 0.5438,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5402,
       "adjustments": [
@@ -776,7 +776,7 @@
       "p_outperform": 0.4926,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5064,
       "adjustments": [
@@ -923,7 +923,7 @@
       "p_outperform": 0.5023,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5005,
       "adjustments": [
@@ -1119,7 +1119,7 @@
       "p_outperform": 0.4632,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4741,
       "adjustments": [
@@ -1244,7 +1244,7 @@
       "p_outperform": 0.4663,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4634,
       "adjustments": [
@@ -1334,7 +1334,7 @@
           "citations": [
             "PRICE-HINDUNILVR-e4cc45d3#p4"
           ],
-          "strength": 0.430201921270479,
+          "strength": 0.4302015391945621,
           "category": "quant",
           "verified": true,
           "verification_note": "Verified against PRICE-HINDUNILVR-e4cc45d3#p4."
@@ -1415,7 +1415,7 @@
       "p_outperform": 0.4867,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4833,
       "adjustments": [
@@ -1598,7 +1598,7 @@
       "p_outperform": 0.4718,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4781,
       "adjustments": [
@@ -1747,7 +1747,7 @@
       "p_outperform": 0.4589,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 20:53 IST",
+      "created_at": "2026-12-09 20:58 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4734,
       "adjustments": [

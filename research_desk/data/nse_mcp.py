@@ -23,6 +23,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date
 from typing import Any
 
 from research_desk.config import company_name
@@ -158,30 +159,47 @@ def price_check_document(ticker: str, nse_price: float, yahoo_price: float) -> D
     )
 
 
-def corporate_actions_document(ticker: str, text: str) -> Document | None:
+def corporate_actions_document(ticker: str, text: str, window_days: int = 45, today: date | None = None) -> Document | None:
+    """Recent or upcoming corporate actions (ex-date within ``window_days``) as a citable filing.
+
+    NSE returns the full multi-year history (under ``actions``); only actions
+    close to today matter for a 4-week forecast, so older ones are dropped.
+    """
     try:
         data = json.loads(text)
     except (json.JSONDecodeError, TypeError):
-        data = None
-    rows = data if isinstance(data, list) else (data or {}).get("data") if isinstance(data, dict) else None
-    lines: list[str] = []
-    sym = ticker.replace(".NS", "")
-    if isinstance(rows, list):
-        for row in rows[:5]:
-            if isinstance(row, dict):
-                purpose = row.get("purpose") or row.get("subject") or row.get("action") or row.get("PURPOSE")
-                date = row.get("exDate") or row.get("ex_date") or row.get("EX_DATE") or row.get("date")
-                if purpose:
-                    lines.append(f"{sym} corporate action: {purpose}" + (f" (ex-date {date})." if date else "."))
-    elif text and len(text) < 2000 and not text.lstrip().startswith("{"):
-        lines = [f"{sym} corporate actions (NSE): {text[:400]}"]
-    if not lines:
         return None
+    if isinstance(data, list):
+        rows = data
+    elif isinstance(data, dict):
+        rows = next((data[k] for k in ("actions", "data", "corporateActions", "results") if isinstance(data.get(k), list)), [])
+    else:
+        rows = []
+    today = today or date.today()
+    recent: list[tuple[date, str]] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        purpose = row.get("purpose") or row.get("subject") or row.get("action") or row.get("PURPOSE")
+        raw_date = str(row.get("exDate") or row.get("ex_date") or row.get("EX_DATE") or row.get("date") or "")[:10]
+        try:
+            ex = date.fromisoformat(raw_date)
+        except ValueError:
+            continue
+        if purpose and abs((ex - today).days) <= window_days:
+            recent.append((ex, str(purpose).strip()))
+    if not recent:
+        return None
+    sym = ticker.replace(".NS", "")
+    recent.sort(reverse=True)
+    lines = [
+        f"{sym} corporate action: {purpose} (ex-date {ex.isoformat()}{', upcoming' if ex >= today else ''})." for ex, purpose in recent[:3]
+    ]
     return Document(
         doc_id=make_doc_id(DocKind.FILING, ticker, f"nse-mcp-ca:{sym}:{lines[0]}"),
         kind=DocKind.FILING,
         source_name=SOURCE,
-        title=f"{company_name(ticker)}: corporate actions (NSE)",
+        title=f"{company_name(ticker)}: recent corporate actions (NSE)",
         text="\n".join(lines),
         ticker=ticker,
         url="https://www.nseindia.com/nse-mcp",

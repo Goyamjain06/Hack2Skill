@@ -1,6 +1,7 @@
 """NSE official MCP client: protocol handling and parsing (no network)."""
 
 import json
+from datetime import date
 
 import pytest
 
@@ -66,6 +67,8 @@ def test_client_handshake_schema_mapping_and_sse(monkeypatch):
         ('[{"ltp": 99.9}]', 99.9),
         ("Last traded price: 1,234.50 INR", 1234.5),
         ('{"message": "no data"}', None),
+        # Shape returned by NSE's live cm-market server
+        ('{"stock": {"symbol": "INFY", "openPrice": 1238.0, "preClosePrice": 1228.9, "lastTradedPrice": 1252.8}}', 1252.8),
     ],
 )
 def test_extract_price_variants(text, price):
@@ -79,11 +82,31 @@ def test_price_check_document_is_official_and_accepted():
     assert verdict.status is Status.ACCEPTED and verdict.credibility >= 0.9
 
 
-def test_corporate_actions_parsing():
-    text = json.dumps({"data": [{"purpose": "Interim Dividend - Rs 21 Per Share", "exDate": "2026-10-17"}]})
-    doc = nse_mcp.corporate_actions_document("INFY.NS", text)
-    assert doc is not None and "Interim Dividend" in doc.text
+def test_corporate_actions_parsing_real_shape():
+    # Shape returned by NSE's live bhavcopy server (multi-year history under "actions").
+    text = json.dumps(
+        {
+            "symbol": "INFY",
+            "count": 3,
+            "actions": [
+                {"exDate": "2022-05-31", "actionType": "DIVIDEND", "purpose": "Annual General Meeting/Dividend - Rs 16 Per Share"},
+                {"exDate": "2026-10-27", "actionType": "DIVIDEND", "purpose": "Interim Dividend - Rs 21 Per Share"},
+                {"exDate": "2026-12-20", "actionType": "BONUS", "purpose": "Bonus 1:1"},
+            ],
+        }
+    )
+    doc = nse_mcp.corporate_actions_document("INFY.NS", text, today=date(2026, 12, 9))
+    assert doc is not None
+    assert "Bonus 1:1" in doc.text and "upcoming" in doc.text
+    assert "Interim Dividend" in doc.text  # 43 days ago: inside the 45-day window
+    assert "Rs 16" not in doc.text  # years old: irrelevant for a 4-week call
+
+
+def test_corporate_actions_none_when_nothing_recent():
+    old = json.dumps({"actions": [{"exDate": "2022-05-31", "purpose": "Dividend"}]})
+    assert nse_mcp.corporate_actions_document("INFY.NS", old, today=date(2026, 12, 9)) is None
     assert nse_mcp.corporate_actions_document("INFY.NS", "{}") is None
+    assert nse_mcp.corporate_actions_document("INFY.NS", "not json") is None
 
 
 def test_per_ticker_calls_stop_after_repeated_failures_and_respect_budget():
