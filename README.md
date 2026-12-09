@@ -109,7 +109,7 @@ python scripts/run_desk.py --shock rate_hike --shock fraud:INFY.NS --shock poiso
 
 To try the Gemini debate locally, put `GEMINI_API_KEY = "..."` in `.streamlit/secrets.toml` (git-ignored) and run `python scripts/run_desk.py --deep INFY.NS`. It prints every Gemini claim and whether it passed the citation check, then runs the Gemini plain-language explanation (English and Hindi) and the Gemini second-opinion prompt-injection check live.
 
-Tests (92 tests: guard, citations, Market Shock cases, risk, guardrails, calibration, live-data path with mocked providers, Gemini path with a fake LLM, NSE MCP client with a fake server, and robustness against partial or missing provider data). They run offline, with no network and no API key:
+Tests (104 tests: guard, citations, Market Shock cases, risk, guardrails (promises rewritten, historical numbers untouched), calibration, live-data path with mocked providers, Gemini path with a fake LLM, NSE MCP client with a fake server, and robustness against partial or missing provider data). They run offline, with no network and no API key:
 
 ```bash
 pip install -r requirements-dev.txt
