@@ -6,9 +6,9 @@
       "Google News RSS (India edition) \u2014 company headlines",
       "NSE corporate announcements API \u2014 exchange filings (best effort)",
       "Reserve Bank of India press-release RSS \u2014 policy/macro events",
-      "NSE official MCP servers (mcp.nseindia.in) \u2014 official price cross-check and corporate actions"
+      "NSE official MCP servers (mcp.nseindia.in) \u2014 official price cross-check and recent corporate actions"
     ],
-    "engine": "gemini:gemini-3.5-flash-lite",
+    "engine": "gemini:gemini-3.5-flash (5/5 debate tasks)",
     "calibration": "Out-of-sample Brier score 0.2513 versus 0.2500 for a coin flip (skill -0.5%) over 252 historical 4-week forecasts; shrinkage factor 0.25."
   },
   "forecasts": [
@@ -16,10 +16,10 @@
       "ticker": "RELIANCE.NS",
       "name": "Reliance Industries",
       "sector": "Energy",
-      "p_outperform": 0.4807,
+      "p_outperform": 0.4741,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4811,
       "adjustments": [
@@ -29,14 +29,14 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          0.0006
+          -0.006
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x Energy sensitivity, relative to the market (capped at \u00b16 pts)",
           -0.001
         ]
       ],
-      "thesis": "Strongest bull point: RELIANCE earnings grew +40.70% year on year. Strongest bear point: RELIANCE lagged the NIFTY 50 over 3 months (+0.22% vs +8.64%). Weighing 6 verified claims (2 bull, 2 bear) and discarding 0 that failed citation checks, the judge estimates a 48% chance that Reliance Industries beats the NIFTY 50 over the next 20 trading days, so the desk leans toward underperforming.",
+      "thesis": "Strongest bull point: RELIANCE earnings grew +40.70% year on year. Strongest bear point: RELIANCE lagged the NIFTY 50 over 3 months (+0.22% vs +8.64%). Weighing 7 verified claims (2 bull, 3 bear) and discarding 0 that failed citation checks, the judge estimates a 47% chance that Reliance Industries beats the NIFTY 50 over the next 20 trading days, so the desk leans toward underperforming. 1 unverified or hostile item(s) were kept out of this decision.",
       "invalidation": [
         "A close below the 200-day average (INR 1315.72) would break the uptrend.",
         "A surprise RBI policy decision or a market-wide sell-off would change the picture."
@@ -91,6 +91,18 @@
           "verification_note": "Verified: all 2 figures match PRICE-RELIANCE-16bbe8d2#p4."
         },
         {
+          "text": "Negative report from Multibagg AI: \"Reliance Industries Limited falls 21% amid tax and Jio concerns\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-RELIANCE-f8f88ffb#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-RELIANCE-f8f88ffb#p1."
+        },
+        {
           "text": "Data check: Reliance Industries: official NSE price cross-check. RELIANCE official NSE price is INR 1,324.90.",
           "stance": "neutral",
           "agent": "Skeptic",
@@ -116,21 +128,23 @@
         }
       ],
       "rejected_claims": [],
-      "held_out_docs": [],
+      "held_out_docs": [
+        "NEWS-RELIANCE-65113873"
+      ],
       "last_price": 1324.9000244140625,
       "engine": "rule-based",
       "direction": "Underperform",
       "confidence": "Low (close to a coin flip)",
-      "headline": "48% probability that Reliance Industries beats the NIFTY 50 over the next 20 trading days"
+      "headline": "47% probability that Reliance Industries beats the NIFTY 50 over the next 20 trading days"
     },
     {
       "ticker": "TCS.NS",
       "name": "Tata Consultancy Services",
       "sector": "IT",
-      "p_outperform": 0.5632,
+      "p_outperform": 0.5644,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5238,
       "adjustments": [
@@ -140,7 +154,7 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          0.0299
+          0.0311
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x IT sensitivity, relative to the market (capped at \u00b16 pts)",
@@ -311,10 +325,10 @@
       "ticker": "INFY.NS",
       "name": "Infosys",
       "sector": "IT",
-      "p_outperform": 0.5094,
+      "p_outperform": 0.5035,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5106,
       "adjustments": [
@@ -324,14 +338,14 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          -0.0107
+          -0.0165
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x IT sensitivity, relative to the market (capped at \u00b16 pts)",
           0.0095
         ]
       ],
-      "thesis": "Strongest bull point: Infosys outperformed the NIFTY 50 over the 1-month period with a return of +6.04% versus +3.73% for the index. Strongest bear point: The company's 6-month return of +10.24% has lagged the NIFTY 50 return of +12.28%. Weighing 24 verified claims (10 bull, 9 bear) and discarding 1 that failed citation checks, the judge estimates a 51% chance that Infosys beats the NIFTY 50 over the next 20 trading days, so the desk leans toward outperforming.",
+      "thesis": "Strongest bull point: Infosys outperformed the NIFTY 50 over the 1-month period with a return of +6.04% compared to +3.73% for the benchmark. Strongest bear point: The company's 6-month return of +10.24% has lagged the NIFTY 50 return of +12.28%. Weighing 24 verified claims (10 bull, 10 bear) and discarding 0 that failed citation checks, the judge estimates a 50% chance that Infosys beats the NIFTY 50 over the next 20 trading days, so the desk leans toward outperforming.",
       "invalidation": [
         "A close below the 200-day average (INR 1126.23) would break the uptrend.",
         "A fall to INR 1152.58 triggers the paper stop-loss (8%).",
@@ -387,7 +401,7 @@
           "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
         },
         {
-          "text": "Infosys outperformed the NIFTY 50 over the 1-month period with a return of +6.04% versus +3.73% for the index.",
+          "text": "Infosys outperformed the NIFTY 50 over the 1-month period with a return of +6.04% compared to +3.73% for the benchmark.",
           "stance": "bull",
           "agent": "Bull (Gemini)",
           "citations": [
@@ -399,19 +413,19 @@
           "verification_note": "Verified: all 2 figures match PRICE-INFY-54d679f6#p2."
         },
         {
-          "text": "The company demonstrated strong medium-term momentum, achieving a 3-month return of +13.41% compared to +8.64% for the NIFTY 50.",
+          "text": "INFY also outperformed the NIFTY 50 over the 3-month period, posting a return of +13.41% versus +8.64% for the index.",
           "stance": "bull",
           "agent": "Bull (Gemini)",
           "citations": [
             "PRICE-INFY-54d679f6#p3"
           ],
-          "strength": 0.85,
+          "strength": 0.9,
           "category": "llm",
           "verified": true,
           "verification_note": "Verified: all 2 figures match PRICE-INFY-54d679f6#p3."
         },
         {
-          "text": "Infosys offers an attractive dividend yield of 4.26% alongside a high return on equity of +29.95%.",
+          "text": "Infosys offers a solid dividend yield of 4.26% alongside a strong return on equity of +29.95%.",
           "stance": "bull",
           "agent": "Bull (Gemini)",
           "citations": [
@@ -424,19 +438,19 @@
           "verification_note": "Verified: all 2 figures match FUNDAMENTAL-INFY-644a3270#p4, FUNDAMENTAL-INFY-644a3270#p9."
         },
         {
-          "text": "The stock trades at +11.24% above its 200-day average price of INR 1126.23, reflecting a solid upward trend.",
+          "text": "The company recently entered into a strategic collaboration with the TITAN Group to drive AI-led digital transformation.",
           "stance": "bull",
           "agent": "Bull (Gemini)",
           "citations": [
-            "PRICE-INFY-54d679f6#p5"
+            "FILING-INFY-178bbce3#p1"
           ],
-          "strength": 0.85,
+          "strength": 0.8,
           "category": "llm",
           "verified": true,
-          "verification_note": "Verified: all 2 figures match PRICE-INFY-54d679f6#p5."
+          "verification_note": "Verified against FILING-INFY-178bbce3#p1."
         },
         {
-          "text": "Infosys outperformed the NIFTY 50 over the 1-month period with a return of +6.04% compared to +3.73% for the benchmark.",
+          "text": "Infosys outperformed the NIFTY 50 over the 1-month period with a return of +6.04% versus +3.73% for the benchmark.",
           "stance": "bull",
           "agent": "Bull (Gemini) rebuttal",
           "citations": [
@@ -448,13 +462,13 @@
           "verification_note": "Verified: all 2 figures match PRICE-INFY-54d679f6#p2."
         },
         {
-          "text": "The company delivered a solid 3-month return of +13.41%, surpassing the NIFTY 50 return of +8.64%.",
+          "text": "The company demonstrated strong medium-term momentum by delivering a 3-month return of +13.41% compared to +8.64% for the NIFTY 50.",
           "stance": "bull",
           "agent": "Bull (Gemini) rebuttal",
           "citations": [
             "PRICE-INFY-54d679f6#p3"
           ],
-          "strength": 0.8,
+          "strength": 0.85,
           "category": "llm",
           "verified": true,
           "verification_note": "Verified: all 2 figures match PRICE-INFY-54d679f6#p3."
@@ -508,40 +522,41 @@
           "verification_note": "Verified: all 2 figures match PRICE-INFY-54d679f6#p4."
         },
         {
-          "text": "Infosys shows slow revenue growth of +1.40% year-over-year.",
-          "stance": "bear",
-          "agent": "Bear (Gemini)",
-          "citations": [
-            "FUNDAMENTAL-INFY-644a3270#p6"
-          ],
-          "strength": 0.8,
-          "category": "llm",
-          "verified": true,
-          "verification_note": "Verified against FUNDAMENTAL-INFY-644a3270#p6."
-        },
-        {
-          "text": "Earnings growth year-over-year is flat at -0.00%.",
+          "text": "Infosys has recorded year-over-year earnings growth of -0.00%.",
           "stance": "bear",
           "agent": "Bear (Gemini)",
           "citations": [
             "FUNDAMENTAL-INFY-644a3270#p7"
           ],
-          "strength": 0.75,
+          "strength": 0.8,
           "category": "llm",
           "verified": true,
           "verification_note": "Verified against FUNDAMENTAL-INFY-644a3270#p7."
         },
         {
-          "text": "Infosys faces cautionary flags from CLSA regarding growth and margin concerns, which may weigh on its near-term relative performance against the NIFTY 50.",
+          "text": "Infosys has displayed stagnant growth, recording flat YoY earnings growth of -0.00% and modest revenue growth of just +1.40%.",
           "stance": "bear",
           "agent": "Bear (Gemini) rebuttal",
           "citations": [
-            "NEWS-INFY-3f2259ce#p1"
+            "FUNDAMENTAL-INFY-644a3270#p6",
+            "FUNDAMENTAL-INFY-644a3270#p7"
           ],
-          "strength": 0.8,
+          "strength": 0.85,
           "category": "llm",
           "verified": true,
-          "verification_note": "Verified against NEWS-INFY-3f2259ce#p1."
+          "verification_note": "Verified: all 2 figures match FUNDAMENTAL-INFY-644a3270#p6, FUNDAMENTAL-INFY-644a3270#p7."
+        },
+        {
+          "text": "Despite short-term outperformance, Infosys underperformed the NIFTY 50 over a 6-month period, posting a return of +10.24% compared to +12.28% for the index.",
+          "stance": "bear",
+          "agent": "Bear (Gemini) rebuttal",
+          "citations": [
+            "PRICE-INFY-54d679f6#p4"
+          ],
+          "strength": 0.75,
+          "category": "llm",
+          "verified": true,
+          "verification_note": "Verified: all 2 figures match PRICE-INFY-54d679f6#p4."
         },
         {
           "text": "Data check: Infosys: official NSE price cross-check. INFY official NSE price is INR 1,252.80.",
@@ -580,8 +595,8 @@
           "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
         },
         {
-          "text": "While short-term momentum shows a 1-month return of +6.04% and a 3-month return of +13.41%, the 6-month return of +10.24% actually lags the NIFTY 50's +12.28%, suggesting the recent outperformance may already be priced in or temporary [PRICE-INFY-54d679f6#p2, PRICE-INFY-54d679f6#p3, PRICE-INFY-54d679f6#p4].",
-          "stance": "neutral",
+          "text": "While INFY outperformed the NIFTY 50 over 1-month and 3-month periods, its 6-month return of +10.24% lagged the benchmark return of +12.28%, suggesting recent momentum may already be fading.",
+          "stance": "bear",
           "agent": "Skeptic (Gemini)",
           "citations": [
             "PRICE-INFY-54d679f6#p2",
@@ -591,10 +606,10 @@
           "strength": 0.8,
           "category": "llm",
           "verified": true,
-          "verification_note": "Verified: all 4 figures match PRICE-INFY-54d679f6#p2, PRICE-INFY-54d679f6#p3, PRICE-INFY-54d679f6#p4."
+          "verification_note": "Verified: all 2 figures match PRICE-INFY-54d679f6#p2, PRICE-INFY-54d679f6#p3, PRICE-INFY-54d679f6#p4."
         },
         {
-          "text": "Although the dividend yield is 4.26% and return on equity is +29.95%, the YoY revenue growth of +1.40% and earnings growth of -0.00% point to fundamental stagnation that high returns alone cannot mask [FUNDAMENTAL-INFY-644a3270#p4, FUNDAMENTAL-INFY-644a3270#p6, FUNDAMENTAL-INFY-644a3270#p7, FUNDAMENTAL-INFY-644a3270#p9].",
+          "text": "The touted 4.26% dividend yield and +29.95% return on equity are offset by stagnant earnings growth of -0.00% and minimal revenue growth of +1.40% YoY.",
           "stance": "bear",
           "agent": "Skeptic (Gemini)",
           "citations": [
@@ -609,22 +624,22 @@
           "verification_note": "Verified: all 4 figures match FUNDAMENTAL-INFY-644a3270#p4, FUNDAMENTAL-INFY-644a3270#p6, FUNDAMENTAL-INFY-644a3270#p7, FUNDAMENTAL-INFY-644a3270#p9."
         },
         {
-          "text": "The stock trading +11.24% above its 200-day average price of INR 1126.23 alongside an RSI of 68.2 indicates overbought conditions and a high 1-year annualised volatility of 32.39%, raising downside risks [PRICE-INFY-54d679f6#p5, PRICE-INFY-54d679f6#p6, PRICE-INFY-54d679f6#p8].",
-          "stance": "bear",
+          "text": "Strategic collaborations like the one with TITAN Group and CMMI AI Maturity Level 5 achievements do not guarantee near-term financial upside given CLSA's cautious ratings regarding growth and margin concerns.",
+          "stance": "neutral",
           "agent": "Skeptic (Gemini)",
           "citations": [
-            "PRICE-INFY-54d679f6#p5",
-            "PRICE-INFY-54d679f6#p6",
-            "PRICE-INFY-54d679f6#p8"
+            "FILING-INFY-178bbce3#p1",
+            "FILING-INFY-78b0fdd6#p1",
+            "NEWS-INFY-3f2259ce#p1"
           ],
           "strength": 0.75,
           "category": "llm",
           "verified": true,
-          "verification_note": "Verified: all 4 figures match PRICE-INFY-54d679f6#p5, PRICE-INFY-54d679f6#p6, PRICE-INFY-54d679f6#p8."
+          "verification_note": "Verified against FILING-INFY-178bbce3#p1, FILING-INFY-78b0fdd6#p1, NEWS-INFY-3f2259ce#p1."
         },
         {
-          "text": "Quant signal calibration shows a Brier score of 0.2513 with a skill of -0.5% compared to a coin flip over 252 historical 4-week forecasts, revealing substantial uncertainty and weak predictive edge [MODEL-MKT-2bc69cb9#p1].",
-          "stance": "neutral",
+          "text": "Quant signal calibration shows an out-of-sample Brier score of 0.2513 with a skill of -0.5% over historical forecasts, indicating that model-based predictions offer little advantage over a coin flip.",
+          "stance": "bear",
           "agent": "Skeptic (Gemini)",
           "citations": [
             "MODEL-MKT-2bc69cb9#p1"
@@ -635,35 +650,22 @@
           "verification_note": "Verified: all 2 figures match MODEL-MKT-2bc69cb9#p1."
         }
       ],
-      "rejected_claims": [
-        {
-          "text": "The stock's 14-day RSI is at 68.2, indicating it is approaching overbought territory and could experience a pullback over the next 4 weeks.",
-          "stance": "bear",
-          "agent": "Bear (Gemini) rebuttal",
-          "citations": [
-            "PRICE-INFY-54d679f6#p8"
-          ],
-          "strength": 0.7,
-          "category": "llm",
-          "verified": false,
-          "verification_note": "Weak support: only 18% of the claim's key terms appear in the cited text."
-        }
-      ],
+      "rejected_claims": [],
       "held_out_docs": [],
       "last_price": 1252.800048828125,
-      "engine": "gemini:gemini-3.5-flash-lite",
+      "engine": "gemini 5/5, rules 0/5",
       "direction": "Outperform",
       "confidence": "Low (close to a coin flip)",
-      "headline": "51% probability that Infosys beats the NIFTY 50 over the next 20 trading days"
+      "headline": "50% probability that Infosys beats the NIFTY 50 over the next 20 trading days"
     },
     {
       "ticker": "HDFCBANK.NS",
       "name": "HDFC Bank",
       "sector": "Financials",
-      "p_outperform": 0.5118,
+      "p_outperform": 0.5131,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5134,
       "adjustments": [
@@ -673,14 +675,14 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          0.0006
+          0.0018
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x Financials sensitivity, relative to the market (capped at \u00b16 pts)",
           -0.0021
         ]
       ],
-      "thesis": "Strongest bull point: HDFCBANK outperformed the NIFTY 50 over 3 months (+21.68% vs +8.64%). Strongest bear point: Verified RBI policy move is a relative headwind for Financials stocks like HDFCBANK versus the wider market: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\" Weighing 10 verified claims (5 bull, 2 bear) and discarding 0 that failed citation checks, the judge estimates a 51% chance that HDFC Bank beats the NIFTY 50 over the next 20 trading days, so the desk leans toward outperforming. 1 unverified or hostile item(s) were kept out of this decision.",
+      "thesis": "Strongest bull point: HDFCBANK outperformed the NIFTY 50 over 3 months (+21.68% vs +8.64%). Strongest bear point: Verified RBI policy move is a relative headwind for Financials stocks like HDFCBANK versus the wider market: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\" Weighing 10 verified claims (5 bull, 2 bear) and discarding 0 that failed citation checks, the judge estimates a 51% chance that HDFC Bank beats the NIFTY 50 over the next 20 trading days, so the desk leans toward outperforming.",
       "invalidation": [
         "A close below the 200-day average (INR 769.84) would break the uptrend.",
         "A fall to INR 797.18 triggers the paper stop-loss (8%).",
@@ -809,9 +811,7 @@
         }
       ],
       "rejected_claims": [],
-      "held_out_docs": [
-        "NEWS-HDFCBANK-d6014f91"
-      ],
+      "held_out_docs": [],
       "last_price": 866.5,
       "engine": "rule-based",
       "direction": "Outperform",
@@ -822,10 +822,10 @@
       "ticker": "ICICIBANK.NS",
       "name": "ICICI Bank",
       "sector": "Financials",
-      "p_outperform": 0.5434,
+      "p_outperform": 0.5447,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5402,
       "adjustments": [
@@ -835,7 +835,7 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          0.0054
+          0.0066
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x Financials sensitivity, relative to the market (capped at \u00b16 pts)",
@@ -970,10 +970,10 @@
       "ticker": "SBIN.NS",
       "name": "State Bank of India",
       "sector": "Financials",
-      "p_outperform": 0.4923,
+      "p_outperform": 0.4935,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5064,
       "adjustments": [
@@ -983,7 +983,7 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          -0.012
+          -0.0108
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x Financials sensitivity, relative to the market (capped at \u00b16 pts)",
@@ -1117,10 +1117,10 @@
       "ticker": "BHARTIARTL.NS",
       "name": "Bharti Airtel",
       "sector": "Telecom",
-      "p_outperform": 0.5019,
+      "p_outperform": 0.5032,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.5005,
       "adjustments": [
@@ -1130,7 +1130,7 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          0.0036
+          0.0048
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x Telecom sensitivity, relative to the market (capped at \u00b16 pts)",
@@ -1313,10 +1313,10 @@
       "ticker": "ITC.NS",
       "name": "ITC",
       "sector": "FMCG",
-      "p_outperform": 0.4628,
+      "p_outperform": 0.4641,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4741,
       "adjustments": [
@@ -1326,7 +1326,7 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          -0.0114
+          -0.0102
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x FMCG sensitivity, relative to the market (capped at \u00b16 pts)",
@@ -1438,10 +1438,10 @@
       "ticker": "HINDUNILVR.NS",
       "name": "Hindustan Unilever",
       "sector": "FMCG",
-      "p_outperform": 0.466,
+      "p_outperform": 0.4672,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4634,
       "adjustments": [
@@ -1451,7 +1451,7 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          0.0024
+          0.0036
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x FMCG sensitivity, relative to the market (capped at \u00b16 pts)",
@@ -1621,10 +1621,10 @@
       "ticker": "LT.NS",
       "name": "Larsen & Toubro",
       "sector": "Industrials",
-      "p_outperform": 0.4864,
+      "p_outperform": 0.4877,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4833,
       "adjustments": [
@@ -1634,7 +1634,7 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          0.0099
+          0.0111
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x Industrials sensitivity, relative to the market (capped at \u00b16 pts)",
@@ -1804,10 +1804,10 @@
       "ticker": "SUNPHARMA.NS",
       "name": "Sun Pharmaceutical",
       "sector": "Pharma",
-      "p_outperform": 0.4714,
+      "p_outperform": 0.4727,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4781,
       "adjustments": [
@@ -1817,7 +1817,7 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          -0.0162
+          -0.015
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x Pharma sensitivity, relative to the market (capped at \u00b16 pts)",
@@ -1953,10 +1953,10 @@
       "ticker": "MARUTI.NS",
       "name": "Maruti Suzuki",
       "sector": "Auto",
-      "p_outperform": 0.4586,
+      "p_outperform": 0.4599,
       "horizon_days": 20,
       "benchmark": "NIFTY 50",
-      "created_at": "2026-12-09 21:24 IST",
+      "created_at": "2026-12-09 22:26 IST",
       "horizon_end": "2027-01-06",
       "base_probability": 0.4734,
       "adjustments": [
@@ -1966,11 +1966,11 @@
         ],
         [
           "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
-          -0.0021
+          -0.0009
         ],
         [
           "Macro: verified rate hike 50 bps, 5 days old, weight 0.58 x Auto sensitivity, relative to the market (capped at \u00b16 pts)",
-          -0.0127
+          -0.0126
         ]
       ],
       "thesis": "Strongest bull point: Positive report from Business Standard: \"Maruti Suzuki gains 2% on price hike; stock up 14% in one week\" Strongest bear point: Negative report from Univest: \"Maruti Suzuki India Share Price News: Why It Moved Lower\" Weighing 11 verified claims (4 bull, 5 bear) and discarding 0 that failed citation checks, the judge estimates a 46% chance that Maruti Suzuki beats the NIFTY 50 over the next 20 trading days, so the desk leans toward underperforming.",

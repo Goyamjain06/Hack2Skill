@@ -130,8 +130,9 @@ def test_llm_debate_claims_are_verified_and_bad_ones_rejected(snapshot):
     llm = FakeLLM()
     result = ResearchDesk(llm=llm).run(snapshot, deep_dive={"TCS.NS"})
     fc = result.analyses["TCS.NS"].forecast
-    assert fc.engine == "gemini:fake"
-    assert llm.usage["calls"] == 5  # bull, bear, then skeptic + two rebuttals
+    assert fc.engine == "gemini 5/5, rules 0/5"  # bull, bear, skeptic + two rebuttals all answered
+    assert result.engine == "gemini:fake (5/5 debate tasks)"
+    assert llm.usage["calls"] == 5
     llm_ok = [c for c in fc.verified_claims if "Gemini" in c.agent]
     llm_bad = [c for c in fc.rejected_claims if "Gemini" in c.agent]
     assert llm_ok, "the honest, cited claim should survive"

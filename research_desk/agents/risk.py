@@ -4,10 +4,15 @@ Sizing: weight ∝ edge / volatility, where edge = P(beat) - 50%. Then hard
 limits are enforced (per-stock, per-sector, gross exposure), the book is
 stress-tested, and exposure is scaled down until every stress loss fits the
 drawdown budget. No real money, orders or broker connections exist here.
+
+Robustness: providers sometimes return gaps, or a stock with a shorter history
+than the others. Returns are therefore aligned so one stock's missing days can
+never wipe out the whole sample (which used to crash the metrics step).
 """
 
 from __future__ import annotations
 
+import logging
 import math
 
 import numpy as np
@@ -15,6 +20,42 @@ import pandas as pd
 
 from research_desk.config import BENCHMARK, RATE_SHOCK_50BPS, RiskLimits
 from research_desk.models import Forecast, Portfolio, Position, StressResult
+
+log = logging.getLogger(__name__)
+
+#: Trading days of history used for portfolio metrics (about one year).
+METRICS_LOOKBACK_DAYS = 252
+#: Trading days replayed in the historical stress test (about two years).
+REPLAY_LOOKBACK_DAYS = 504
+#: Window length of the historical stress test (about four weeks).
+REPLAY_WINDOW_DAYS = 20
+#: Fewer usable days than this and metrics are reported as unavailable.
+MIN_METRIC_DAYS = 20
+
+EMPTY_METRICS = {
+    "expected_volatility": 0.0,
+    "hist_sharpe_1y": 0.0,
+    "hist_max_drawdown_1y": 0.0,
+    "benchmark_sharpe_1y": 0.0,
+    "metric_days": 0,
+}
+
+
+def aligned_returns(prices: pd.DataFrame, cols: list[str], lookback: int) -> pd.DataFrame:
+    """Daily returns for ``cols`` over the last ``lookback`` usable days.
+
+    Each stock's return is measured from its own previous available close, so
+    a gap does not lose the move across it. Days where no stock traded are
+    dropped; a day one stock is missing counts as "no move" (0%) for that stock
+    instead of deleting the day for every stock. Partial provider data then
+    degrades the numbers slightly rather than emptying them.
+    """
+    present = [c for c in cols if c in prices.columns]
+    if not present:
+        return pd.DataFrame()
+    frame = prices[present].astype(float)
+    rets = pd.concat({c: frame[c].dropna().pct_change() for c in present}, axis=1)
+    return rets.dropna(how="all").fillna(0.0).tail(lookback)
 
 
 def _cap_weights(raw: dict[str, float], sectors: dict[str, str], limits: RiskLimits) -> dict[str, float]:
@@ -56,6 +97,7 @@ class RiskManager:
     def stress_tests(
         self, weights: dict[str, float], sectors: dict[str, str], betas: dict[str, float], prices: pd.DataFrame
     ) -> list[StressResult]:
+        """Four stress scenarios; each loss is compared with the drawdown budget."""
         lim = self.limits.max_drawdown
         results: list[StressResult] = []
         crash = sum(w * betas.get(t, 1.0) * -0.10 for t, w in weights.items())
@@ -75,23 +117,25 @@ class RiskManager:
                     "Largest position gaps down 30% (e.g. fraud confirmed).",
                 )
             )
-        cols = [t for t in weights if t in prices.columns]
-        if cols:
-            rets = prices[cols].pct_change().dropna().tail(504)
-            port = rets.mul(pd.Series({t: weights[t] for t in cols}), axis=1).sum(axis=1)
-            rolling = (1 + port).rolling(20).apply(np.prod, raw=True) - 1
+        rets = aligned_returns(prices, list(weights), REPLAY_LOOKBACK_DAYS)
+        if len(rets) >= REPLAY_WINDOW_DAYS:
+            port = rets.mul(pd.Series({t: weights[t] for t in rets.columns}), axis=1).sum(axis=1)
+            rolling = (1 + port).rolling(REPLAY_WINDOW_DAYS).apply(np.prod, raw=True) - 1
             worst = float(rolling.min()) if rolling.notna().any() else 0.0
             results.append(
                 StressResult(
                     "Worst 20-day window in the last 2 years (historical replay)",
                     worst,
                     -worst <= lim,
-                    "Today's weights replayed over past prices.",
+                    f"Today's weights replayed over {len(rets)} past trading days.",
                 )
             )
+        elif weights:
+            log.info("Historical replay skipped: only %d usable days of returns", len(rets))
         return results
 
     def build(self, forecasts: list[Forecast], prices: pd.DataFrame, features: dict[str, dict]) -> Portfolio:
+        """Size positions, enforce limits, stress-test and scale down until every stress loss fits."""
         lim = self.limits
         notes: list[str] = []
         sectors = {f.ticker: f.sector for f in forecasts}
@@ -141,19 +185,24 @@ class RiskManager:
             )
 
         metrics = self._metrics({p.ticker: p.weight for p in positions}, prices)
+        if positions and metrics["metric_days"] < MIN_METRIC_DAYS:
+            notes.append("Not enough clean price history to compute portfolio metrics; they are shown as 0.")
         if not positions:
             notes.append("No position clears the bar: the desk stays in cash. Holding cash is a valid decision.")
         return Portfolio(positions, round(lim.capital_inr - invested, 2), lim.capital_inr, metrics, stress, notes)
 
     def _metrics(self, weights: dict[str, float], prices: pd.DataFrame) -> dict[str, float]:
+        """Expected volatility, and an in-sample one-year replay of today's weights (Sharpe, max drawdown)."""
         cols = [t for t in weights if t in prices.columns]
-        if not cols:
-            return {"expected_volatility": 0.0, "hist_sharpe_1y": 0.0, "hist_max_drawdown_1y": 0.0, "benchmark_sharpe_1y": 0.0}
-        rets = prices[cols + [BENCHMARK]].pct_change().dropna().tail(252)
+        if not cols or BENCHMARK not in prices.columns:
+            return dict(EMPTY_METRICS)
+        rets = aligned_returns(prices, [*cols, BENCHMARK], METRICS_LOOKBACK_DAYS)
+        if len(rets) < MIN_METRIC_DAYS:
+            return {**EMPTY_METRICS, "metric_days": len(rets)}
         w = np.array([weights[t] for t in cols])
         port = rets[cols].to_numpy() @ w
         cov = np.cov(rets[cols].to_numpy(), rowvar=False) * 252
-        exp_vol = float(np.sqrt(w @ np.atleast_2d(cov) @ w))
+        exp_vol = float(np.sqrt(max(float(w @ np.atleast_2d(cov) @ w), 0.0)))
         rf_daily = self.limits.risk_free_rate / 252
 
         def sharpe(r: np.ndarray) -> float:
@@ -167,4 +216,5 @@ class RiskManager:
             "hist_sharpe_1y": round(sharpe(port), 2),
             "hist_max_drawdown_1y": round(mdd, 4),
             "benchmark_sharpe_1y": round(sharpe(rets[BENCHMARK].to_numpy()), 2),
+            "metric_days": len(rets),
         }

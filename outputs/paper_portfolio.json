@@ -6,9 +6,9 @@
       "Google News RSS (India edition) \u2014 company headlines",
       "NSE corporate announcements API \u2014 exchange filings (best effort)",
       "Reserve Bank of India press-release RSS \u2014 policy/macro events",
-      "NSE official MCP servers (mcp.nseindia.in) \u2014 official price cross-check and corporate actions"
+      "NSE official MCP servers (mcp.nseindia.in) \u2014 official price cross-check and recent corporate actions"
     ],
-    "engine": "gemini:gemini-3.5-flash-lite",
+    "engine": "gemini:gemini-3.5-flash (5/5 debate tasks)",
     "calibration": "Out-of-sample Brier score 0.2513 versus 0.2500 for a coin flip (skill -0.5%) over 252 historical 4-week forecasts; shrinkage factor 0.25."
   },
   "portfolio": {
@@ -22,7 +22,7 @@
         "price": 2693.0,
         "quantity": 55,
         "stop_loss_price": 2477.56,
-        "p_outperform": 0.5632
+        "p_outperform": 0.5644
       },
       {
         "ticker": "ICICIBANK.NS",
@@ -33,7 +33,7 @@
         "price": 1665.3,
         "quantity": 90,
         "stop_loss_price": 1532.08,
-        "p_outperform": 0.5434
+        "p_outperform": 0.5447
       }
     ],
     "cash_inr": 702008.0,
@@ -42,12 +42,13 @@
       "expected_volatility": 0.0609,
       "hist_sharpe_1y": -0.61,
       "hist_max_drawdown_1y": -0.0717,
-      "benchmark_sharpe_1y": -0.39
+      "benchmark_sharpe_1y": -0.39,
+      "metric_days": 252
     },
     "stress_tests": [
       {
         "name": "Market crash: NIFTY 50 falls 10%",
-        "loss_pct": -0.02718306425360246,
+        "loss_pct": -0.027183054550104356,
         "within_limit": true,
         "detail": "Loss = sum(weight x beta x -10%)."
       },
@@ -67,7 +68,7 @@
         "name": "Worst 20-day window in the last 2 years (historical replay)",
         "loss_pct": -0.04130905097573523,
         "within_limit": true,
-        "detail": "Today's weights replayed over past prices."
+        "detail": "Today's weights replayed over 504 past trading days."
       }
     ],
     "notes": [

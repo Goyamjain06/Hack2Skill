@@ -143,18 +143,8 @@ with st.sidebar:
     api_key = _secret("GEMINI_API_KEY") or _secret("GOOGLE_API_KEY")
     llm = get_llm(api_key)
     st.divider()
-    if llm.enabled:
-        st.success(f"AI engine: Gemini ({llm.model or 'auto-select'})")
-    else:
-        st.info("AI engine: rule-based agents (add GEMINI_API_KEY to enable Gemini debate)")
-    if llm.usage.get("failures") and not llm.usage.get("calls"):
-        st.warning(f"Gemini calls are failing, so the desk is using rule-based agents. Last error: {llm.last_error[:160]}")
-    if llm.usage.get("calls") or llm.usage.get("failures"):
-        u = llm.usage
-        st.caption(
-            f"LLM calls: {u['calls']} · cached hits: {u['cached']} · failures: {u['failures']} · "
-            f"tokens in/out: {u['input_tokens']:,}/{u['output_tokens']:,}"
-        )
+    # Filled in after the desk has run, so it reports what actually happened.
+    engine_box = st.empty()
     limits = RiskLimits()
     with st.expander("Risk limits (paper portfolio)"):
         st.write(
@@ -178,11 +168,36 @@ with st.spinner("Fetching live NSE data and news…"):
     snapshot = get_snapshot(tuple(tickers), prefer_live)
 calibration = get_calibration(snapshot.prices)
 available = snapshot.tickers
+if not available:
+    st.error("No stock could be analysed right now (the data provider returned no usable prices). Try ‘Refresh live data’ in a minute.")
+    st.stop()
 deep_ticker = ss.get("deep_ticker") if ss.get("deep_ticker") in available else available[0]
 
 desk = ResearchDesk(llm=llm if llm.enabled else None, limits=limits)
 with st.spinner("Agents are researching, debating and checking citations…"):
     result: DeskResult = desk.run(snapshot, ss.feed, deep_dive={deep_ticker}, calibration=calibration)
+
+deep_stats = result.analyses[deep_ticker].debate_stats
+deep_symbol = deep_ticker.replace(".NS", "")
+with engine_box.container():
+    if not llm.enabled:
+        st.info("AI engine: rule-based agents (add GEMINI_API_KEY to enable the Gemini debate)")
+    elif deep_stats.llm_ok:
+        st.success(
+            f"AI engine: Gemini ({llm.model}) answered {deep_stats.llm_ok}/{deep_stats.llm_tasks} debate tasks for "
+            f"{deep_symbol}; the other stocks use the rule-based agents."
+        )
+    else:
+        st.warning(
+            "Gemini is configured but gave no usable answer this run, so every agent used its rule-based version. "
+            f"Last error: {llm.last_error[:160] or 'none recorded'}"
+        )
+    if llm.usage.get("calls") or llm.usage.get("failures"):
+        u = llm.usage
+        st.caption(
+            f"Gemini since app start: {u['calls']} calls · {u['cached']} cached · {u['failures']} failed attempts · "
+            f"tokens in/out {u['input_tokens']:,}/{u['output_tokens']:,}"
+        )
 
 # ---------------------------------------------------------------------------
 # Header
@@ -206,7 +221,12 @@ else:
 
 guard_counts = {s: sum(1 for v in result.verdicts.values() if v.status is s) for s in Status}
 data_chip = {"live": "🟢 Live NSE data", "live-cached": "🟠 Last live fetch (cached)"}.get(snapshot.mode, "🔴 Synthetic test data")
-engine_chip = "🤖 Gemini debate on" if result.engine.startswith("gemini") else "⚙️ Rule-based agents"
+if deep_stats.llm_ok:
+    engine_chip = f"🤖 Gemini {deep_stats.llm_ok}/{deep_stats.llm_tasks} debate tasks ({deep_symbol})"
+elif llm.enabled:
+    engine_chip = "⚙️ Rule-based (Gemini unavailable)"
+else:
+    engine_chip = "⚙️ Rule-based agents"
 st.markdown(
     f"{data_chip} &nbsp;·&nbsp; {engine_chip} &nbsp;·&nbsp; 🛡️ {guard_counts[Status.UNVERIFIED]} held out, "
     f"{guard_counts[Status.QUARANTINED]} quarantined &nbsp;·&nbsp; 📎 {pct(result.citation_faithfulness)} of claims passed source checks"

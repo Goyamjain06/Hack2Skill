@@ -1,5 +1,11 @@
 """Builds a market snapshot (prices + documents) from live sources, with a
-labelled synthetic fallback so the app never crashes during judging."""
+labelled fallback chain so the app never crashes during judging:
+
+    live data  ->  last successful live fetch (cached)  ->  synthetic fixtures
+
+A live fetch only counts as successful if at least one stock (not just the
+index) has enough price history to analyse.
+"""
 
 from __future__ import annotations
 
@@ -7,9 +13,9 @@ import logging
 import os
 import pickle
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
 
@@ -23,12 +29,16 @@ log = logging.getLogger(__name__)
 #: rate-limits us mid-demo. Better stale-but-real than synthetic.
 CACHE_PATH = Path(os.getenv("SIGNAL_DESK_CACHE", Path(__file__).resolve().parents[2] / ".cache" / "last_live_snapshot.pkl"))
 
+#: A stock needs at least this many daily closes to be analysed (momentum,
+#: volatility and the 200-day trend all need history).
+MIN_PRICE_HISTORY_DAYS = 60
+
 LIVE_SOURCES = [
     "Yahoo Finance via yfinance — NSE daily prices, NIFTY 50 index, company fundamentals, ticker news",
     "Google News RSS (India edition) — company headlines",
     "NSE corporate announcements API — exchange filings (best effort)",
     "Reserve Bank of India press-release RSS — policy/macro events",
-    "NSE official MCP servers (mcp.nseindia.in) — official price cross-check and corporate actions",
+    "NSE official MCP servers (mcp.nseindia.in) — official price cross-check and recent corporate actions",
 ]
 
 
@@ -37,7 +47,7 @@ class MarketSnapshot:
     prices: pd.DataFrame
     features: dict[str, dict]
     documents: list[Document]
-    mode: str  # "live" | "offline-fixture"
+    mode: str  # "live" | "live-cached" | "offline-fixture"
     sources: list[str]
     errors: list[str] = field(default_factory=list)
     fetched_at: datetime = field(default_factory=utcnow)
@@ -45,6 +55,11 @@ class MarketSnapshot:
     @property
     def tickers(self) -> list[str]:
         return list(self.features)
+
+
+def usable_tickers(prices: pd.DataFrame, tickers: list[str], min_days: int = MIN_PRICE_HISTORY_DAYS) -> list[str]:
+    """Tickers with at least ``min_days`` non-missing closes, in the order requested."""
+    return [t for t in tickers if t in prices.columns and int(prices[t].notna().sum()) >= min_days]
 
 
 def _company_docs(ticker: str) -> tuple[list[Document], list[str]]:
@@ -66,11 +81,16 @@ def _company_docs(ticker: str) -> tuple[list[Document], list[str]]:
 
 
 def load_live_snapshot(tickers: list[str], with_text_sources: bool = True) -> MarketSnapshot:
+    """Fetch everything live. Raises ``MarketDataError`` if no stock can be analysed."""
     prices = market.fetch_prices(tickers)
-    available = [t for t in tickers if t in prices.columns]
+    available = usable_tickers(prices, tickers)
+    if not available:
+        raise market.MarketDataError(
+            f"the index loaded but no stock had {MIN_PRICE_HISTORY_DAYS}+ days of prices (provider outage or partial data)"
+        )
     features = {t: market.compute_features(prices, t) for t in available}
     docs: list[Document] = [market.price_document(t, features[t]) for t in available]
-    errors: list[str] = [f"No price data for {t}" for t in tickers if t not in available]
+    errors: list[str] = [f"Not enough price data for {t}; left out of this run" for t in tickers if t not in available]
     if with_text_sources:
         with ThreadPoolExecutor(max_workers=7) as pool:
             official = pool.submit(nse_mcp.fetch_official_documents, features)
@@ -85,6 +105,7 @@ def load_live_snapshot(tickers: list[str], with_text_sources: bool = True) -> Ma
 
 
 def load_offline_snapshot(tickers: list[str], reason: str = "") -> MarketSnapshot:
+    """Synthetic, clearly labelled data for tests and as the last fallback."""
     prices = fixtures.synthetic_prices(tickers)
     features = {t: market.compute_features(prices, t) for t in tickers}
     docs: list[Document] = [market.price_document(t, features[t]) for t in tickers]
@@ -127,18 +148,20 @@ def _load_cache(tickers: list[str]) -> MarketSnapshot | None:
 
 
 def load_snapshot(tickers: list[str], prefer_live: bool = True) -> MarketSnapshot:
+    """Live data if possible, else the last live fetch, else synthetic fixtures. Never raises."""
     if not prefer_live:
         return load_offline_snapshot(tickers)
     try:
         snapshot = load_live_snapshot(tickers)
-    except market.MarketDataError as exc:
+    except Exception as exc:  # any provider failure must degrade, not crash the app
+        reason = str(exc) if isinstance(exc, market.MarketDataError) else f"{type(exc).__name__}: {exc}"
         cached = _load_cache(tickers)
         if cached is not None:
-            log.warning("Live fetch failed, reusing last live snapshot: %s", exc)
+            log.warning("Live fetch failed, reusing last live snapshot: %s", reason)
             cached.mode = "live-cached"
-            cached.errors = [f"Live refresh failed ({exc}); showing the last successful live fetch."]
+            cached.errors = [f"Live refresh failed ({reason}); showing the last successful live fetch."]
             return cached
-        log.warning("Live data unavailable, using offline fixtures: %s", exc)
-        return load_offline_snapshot(tickers, reason=f"Live data unavailable: {exc}")
+        log.warning("Live data unavailable, using offline fixtures: %s", reason)
+        return load_offline_snapshot(tickers, reason=f"Live data unavailable: {reason}")
     _save_cache(snapshot)
     return snapshot

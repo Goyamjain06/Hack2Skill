@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 
 from research_desk.agents.llm import LLMClient, evidence_block
 from research_desk.agents.researcher import EvidencePack
@@ -312,7 +313,39 @@ CLAIM_FORMAT = (
 )
 
 
-def _llm_claims(llm: LLMClient, role: str, pack: EvidencePack, store: DocumentStore, opponents: list[Claim] | None = None) -> list[Claim]:
+@dataclass
+class DebateStats:
+    """What actually produced the debate for one stock.
+
+    A Gemini *task* is one structured request: bull, bear, skeptic, and up to
+    two rebuttals. A task that fails (error, timeout, unusable answer) falls
+    back to the rule-based claims, which are always present.
+    """
+
+    llm_tasks: int = 0
+    llm_ok: int = 0
+    failed_roles: list[str] = field(default_factory=list)
+
+    def record(self, role: str, claims: list[Claim] | None) -> list[Claim]:
+        self.llm_tasks += 1
+        if claims is None:
+            self.failed_roles.append(role)
+            return []
+        self.llm_ok += 1
+        return claims
+
+    def engine_label(self) -> str:
+        """e.g. "gemini 3/5, rules 2/5", or "rule-based" when Gemini was not asked."""
+        if self.llm_tasks == 0:
+            return "rule-based"
+        fallback = self.llm_tasks - self.llm_ok
+        return f"gemini {self.llm_ok}/{self.llm_tasks}, rules {fallback}/{self.llm_tasks}"
+
+
+def _llm_claims(
+    llm: LLMClient, role: str, pack: EvidencePack, store: DocumentStore, opponents: list[Claim] | None = None
+) -> list[Claim] | None:
+    """One Gemini task. Returns ``None`` if Gemini gave no usable answer (caller falls back to rules)."""
     evidence = evidence_block(pack.evidence_triples(store))
     prompt = f"Company: {pack.name} ({pack.ticker}), sector {pack.sector}. Benchmark: {BENCHMARK_NAME}.\n{evidence}\n"
     if opponents:
@@ -320,11 +353,11 @@ def _llm_claims(llm: LLMClient, role: str, pack: EvidencePack, store: DocumentSt
             f"- {c.text} {c.citations}" for c in opponents[:6]
         )
     data = llm.generate_json(f"{ROLE_BRIEFS[role]}\n{CLAIM_FORMAT}", prompt)
-    if not isinstance(data, dict):
-        return []
+    if not isinstance(data, dict) or not isinstance(data.get("claims"), list):
+        return None
     out: list[Claim] = []
     default_stance = {"Bull": "bull", "Bear": "bear", "Skeptic": "neutral"}[role]
-    for item in (data.get("claims") or [])[:4]:
+    for item in data["claims"][:4]:
         if not isinstance(item, dict) or not item.get("text"):
             continue
         cites = [str(c).strip("[] ") for c in (item.get("citations") or []) if c]
@@ -339,26 +372,32 @@ def _llm_claims(llm: LLMClient, role: str, pack: EvidencePack, store: DocumentSt
     return out
 
 
-def run_debate(pack: EvidencePack, store: DocumentStore, llm: LLMClient | None = None) -> dict[str, list[Claim]]:
-    """Returns claims grouped by agent name. Rule-based claims always included."""
+def run_debate(pack: EvidencePack, store: DocumentStore, llm: LLMClient | None = None) -> tuple[dict[str, list[Claim]], DebateStats]:
+    """Claims grouped by agent, plus a record of which Gemini tasks succeeded.
+
+    Rule-based claims are always included. With Gemini: bull and bear run in
+    parallel, then the skeptic and two rebuttals run against their answers.
+    """
     debate = {
         "Bull": rule_based_bull(pack),
         "Bear": rule_based_bear(pack),
         "Skeptic": rule_based_skeptic(pack),
     }
+    stats = DebateStats()
     if llm is None or not llm.enabled:
-        return debate
+        return debate, stats
     try:
         with ThreadPoolExecutor(max_workers=3) as pool:
             f_bull = pool.submit(_llm_claims, llm, "Bull", pack, store)
             f_bear = pool.submit(_llm_claims, llm, "Bear", pack, store)
-            bull, bear = f_bull.result(), f_bear.result()
+            bull = stats.record("Bull", f_bull.result())
+            bear = stats.record("Bear", f_bear.result())
             f_skep = pool.submit(_llm_claims, llm, "Skeptic", pack, store, bull + bear)
             f_rb_bull = pool.submit(_llm_claims, llm, "Bull", pack, store, bear) if bear else None
             f_rb_bear = pool.submit(_llm_claims, llm, "Bear", pack, store, bull) if bull else None
-            skeptic = f_skep.result()
-            rebut_bull = f_rb_bull.result()[:2] if f_rb_bull else []
-            rebut_bear = f_rb_bear.result()[:2] if f_rb_bear else []
+            skeptic = stats.record("Skeptic", f_skep.result())
+            rebut_bull = stats.record("Bull rebuttal", f_rb_bull.result())[:2] if f_rb_bull else []
+            rebut_bear = stats.record("Bear rebuttal", f_rb_bear.result())[:2] if f_rb_bear else []
         for c in rebut_bull + rebut_bear:
             c.agent += " rebuttal"
         debate["Bull"] += bull + rebut_bull
@@ -366,4 +405,4 @@ def run_debate(pack: EvidencePack, store: DocumentStore, llm: LLMClient | None =
         debate["Skeptic"] += skeptic
     except Exception as exc:  # never let the LLM take the desk down
         log.warning("LLM debate failed, using rule-based claims only: %s", exc)
-    return debate
+    return debate, stats
