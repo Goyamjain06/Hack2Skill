@@ -1,0 +1,22 @@
+[project]
+name = "signal-desk"
+version = "0.1.0"
+description = "Multi-agent AI equity research desk for first-time Indian investors: sourced, calibrated, hard to fool."
+requires-python = ">=3.11"
+readme = "README.md"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "SIM", "S"]
+ignore = ["E501", "S101", "S311", "SIM905"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]

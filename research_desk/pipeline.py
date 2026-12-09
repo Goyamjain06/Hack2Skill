@@ -1,0 +1,193 @@
+"""Orchestrator: the full research desk in one call.
+
+snapshot + user feed
+    -> Manipulation Guard (quarantine / hold out / accept)
+    -> Research agent (evidence pack per stock, macro events)
+    -> Bull / Bear / Skeptic debate (rule-based + optional Gemini)
+    -> Citation Verifier (no source, no claim)
+    -> Judge (calibrated probability)
+    -> Risk Manager (paper portfolio + stress tests)
+    -> Explainer + guardrails (plain English / Hindi)
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import time
+from dataclasses import dataclass, field
+
+from research_desk.agents.citations import CitationReport, CitationVerifier
+from research_desk.agents.debate import run_debate
+from research_desk.agents.guard import ManipulationGuard
+from research_desk.agents.judge import JudgeAgent
+from research_desk.agents.llm import LLMClient
+from research_desk.agents.researcher import EvidencePack, ResearchAgent, extract_macro_events
+from research_desk.agents.risk import RiskManager
+from research_desk.config import UNIVERSE, ForecastConfig, RiskLimits
+from research_desk.data.loader import MarketSnapshot
+from research_desk.data.store import DocumentStore, make_doc_id
+from research_desk.forecasting import CalibrationReport, calibrate
+from research_desk.models import Claim, DocKind, Document, Forecast, GuardVerdict, MacroEvent, Portfolio, utcnow
+
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class TickerAnalysis:
+    pack: EvidencePack
+    debate: dict[str, list[Claim]]
+    citation_report: CitationReport
+    forecast: Forecast
+
+
+@dataclass
+class DeskResult:
+    analyses: dict[str, TickerAnalysis]
+    portfolio: Portfolio
+    verdicts: dict[str, GuardVerdict]
+    macro_events: list[MacroEvent]
+    calibration: CalibrationReport
+    store: DocumentStore
+    mode: str
+    sources: list[str]
+    engine: str
+    llm_usage: dict[str, int]
+    timings: dict[str, float] = field(default_factory=dict)
+
+    @property
+    def forecasts(self) -> list[Forecast]:
+        return [a.forecast for a in self.analyses.values()]
+
+    @property
+    def citation_faithfulness(self) -> float:
+        total = sum(a.citation_report.total for a in self.analyses.values())
+        ok = sum(a.citation_report.verified for a in self.analyses.values())
+        return ok / total if total else 1.0
+
+
+def detect_ticker(text: str) -> str | None:
+    """Map free text to a universe ticker by symbol or company name."""
+    low = text.lower()
+    best: tuple[int, str] | None = None
+    for ticker, meta in UNIVERSE.items():
+        sym = ticker.replace(".NS", "").lower()
+        names = {sym, meta["name"].lower(), meta["name"].lower().split()[0]}
+        if ticker == "LT.NS":
+            names = {"larsen", "l&t", "larsen & toubro"}
+        if ticker == "SBIN.NS":
+            names |= {"sbi", "state bank"}
+        if ticker == "TCS.NS":
+            names |= {"tata consultancy"}
+        if ticker == "HINDUNILVR.NS":
+            names |= {"hul", "hindustan unilever"}
+        for n in names:
+            matched = len(n) >= 3 and re.search(rf"(?<![a-z]){re.escape(n)}(?![a-z])", low)
+            if matched and (best is None or len(n) > best[0]):
+                best = (len(n), ticker)
+    return best[1] if best else None
+
+
+def make_user_document(
+    title: str,
+    text: str = "",
+    source_name: str = "",
+    url: str = "",
+    kind: DocKind = DocKind.NEWS,
+    ticker: str | None = "auto",
+) -> Document:
+    """A feed item added live (e.g. by a judge). Marked ``added_by_user``."""
+    if ticker == "auto":
+        ticker = detect_ticker(f"{title} {text}")
+    now = utcnow()
+    return Document(
+        doc_id=make_doc_id(DocKind(kind), ticker, f"user:{now.isoformat()}:{title}:{text}").replace(
+            kind.value.upper(), f"USER{kind.value.upper()}", 1
+        ),
+        kind=DocKind(kind),
+        source_name=source_name.strip() or "Unknown",
+        title=title.strip(),
+        text=text.strip() or title.strip(),
+        ticker=ticker,
+        url=url.strip(),
+        published=now,
+        added_by_user=True,
+    )
+
+
+def calibration_document(report: CalibrationReport) -> Document:
+    return Document(
+        doc_id=make_doc_id(DocKind.MODEL, None, f"calibration:{report.summary()}"),
+        kind=DocKind.MODEL,
+        source_name="Desk backtest (computed from Yahoo Finance prices)",
+        title="Quant signal calibration",
+        text=report.summary(),
+    )
+
+
+class ResearchDesk:
+    def __init__(self, llm: LLMClient | None = None, limits: RiskLimits | None = None, cfg: ForecastConfig | None = None) -> None:
+        self.llm = llm
+        self.limits = limits or RiskLimits()
+        self.cfg = cfg or ForecastConfig()
+        self.guard = ManipulationGuard()
+        self.researcher = ResearchAgent()
+        self.verifier = CitationVerifier()
+        self.judge = JudgeAgent(self.cfg, self.limits)
+        self.risk = RiskManager(self.limits)
+
+    def run(
+        self,
+        snapshot: MarketSnapshot,
+        user_feed: list[Document] | None = None,
+        deep_dive: set[str] | frozenset[str] = frozenset(),
+        calibration: CalibrationReport | None = None,
+    ) -> DeskResult:
+        timings: dict[str, float] = {}
+        t0 = time.perf_counter()
+        calibration = calibration or calibrate(snapshot.prices, self.cfg)
+        timings["calibration_s"] = time.perf_counter() - t0
+
+        store = DocumentStore()
+        store.add_many(snapshot.documents)
+        store.add(calibration_document(calibration))
+        store.add_many(user_feed or [])
+
+        t1 = time.perf_counter()
+        verdicts = self.guard.review(store.documents)
+        if self.llm is not None and self.llm.enabled and user_feed:
+            self.guard.llm_second_opinion(user_feed, verdicts, self.llm)
+        macro = extract_macro_events(store, verdicts)
+        timings["guard_s"] = time.perf_counter() - t1
+
+        t2 = time.perf_counter()
+        analyses: dict[str, TickerAnalysis] = {}
+        for ticker in snapshot.tickers:
+            pack = self.researcher.build(ticker, snapshot.features[ticker], store, verdicts, macro)
+            use_llm = self.llm if (self.llm is not None and ticker in deep_dive) else None
+            debate = run_debate(pack, store, use_llm)
+            claims = [c for agent_claims in debate.values() for c in agent_claims]
+            verified, rejected, report = self.verifier.verify(claims, store, verdicts)
+            engine = self.llm.engine_name if use_llm is not None and use_llm.enabled and self.llm.model else "rule-based"
+            forecast = self.judge.decide(pack, verified, rejected, calibration, engine)
+            analyses[ticker] = TickerAnalysis(pack, debate, report, forecast)
+        timings["agents_s"] = time.perf_counter() - t2
+
+        t3 = time.perf_counter()
+        portfolio = self.risk.build([a.forecast for a in analyses.values()], snapshot.prices, snapshot.features)
+        timings["risk_s"] = time.perf_counter() - t3
+        timings["total_s"] = time.perf_counter() - t0
+
+        return DeskResult(
+            analyses=analyses,
+            portfolio=portfolio,
+            verdicts=verdicts,
+            macro_events=macro,
+            calibration=calibration,
+            store=store,
+            mode=snapshot.mode,
+            sources=snapshot.sources,
+            engine=self.llm.engine_name if self.llm is not None and self.llm.enabled else "rule-based",
+            llm_usage=dict(self.llm.usage) if self.llm is not None else {},
+            timings=timings,
+        )
