@@ -14,7 +14,7 @@ from datetime import datetime
 import pandas as pd
 
 from research_desk.config import UNIVERSE
-from research_desk.data import fixtures, market, news
+from research_desk.data import fixtures, market, news, nse_mcp
 from research_desk.models import Document, utcnow
 
 log = logging.getLogger(__name__)
@@ -28,6 +28,7 @@ LIVE_SOURCES = [
     "Google News RSS (India edition) — company headlines",
     "NSE corporate announcements API — exchange filings (best effort)",
     "Reserve Bank of India press-release RSS — policy/macro events",
+    "NSE official MCP servers (mcp.nseindia.in) — official price cross-check and corporate actions",
 ]
 
 
@@ -71,10 +72,14 @@ def load_live_snapshot(tickers: list[str], with_text_sources: bool = True) -> Ma
     docs: list[Document] = [market.price_document(t, features[t]) for t in available]
     errors: list[str] = [f"No price data for {t}" for t in tickers if t not in available]
     if with_text_sources:
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        with ThreadPoolExecutor(max_workers=7) as pool:
+            official = pool.submit(nse_mcp.fetch_official_documents, features)
             for company_docs, errs in pool.map(_company_docs, available):
                 docs.extend(company_docs)
                 errors.extend(errs)
+            official_docs, official_errors = official.result()
+        docs.extend(official_docs)
+        errors.extend(official_errors)
         docs.extend(news.fetch_rbi_press_releases())
     return MarketSnapshot(prices, features, docs, "live", LIVE_SOURCES, errors)
 

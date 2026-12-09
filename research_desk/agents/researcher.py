@@ -9,15 +9,17 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from research_desk.config import company_name, sector_of
+from research_desk.config import company_name, mentions_company, sector_of
 from research_desk.data.store import DocumentStore
-from research_desk.models import DocKind, Document, GuardVerdict, MacroEvent, Passage, Status
+from research_desk.models import DocKind, Document, GuardVerdict, MacroEvent, Passage, Status, utcnow
 
 POSITIVE = (
     "beat",
     "beats",
+    "beat estimates",
     "growth",
     "grows",
+    "grew",
     "record",
     "surge",
     "surges",
@@ -29,34 +31,48 @@ POSITIVE = (
     "gains",
     "upgrade",
     "upgrades",
+    "upgraded",
     "strong",
     "approves",
+    "approval",
     "dividend",
     "wins",
+    "bags",
     "order win",
+    "wins order",
+    "bags order",
+    "new order",
+    "orders worth",
+    "contract",
+    "deal",
+    "deals",
+    "partnership",
     "expansion",
     "raises guidance",
     "outperform",
-    "rally",
-    "rallies",
     "buyback",
     "bonus",
     "robust",
     "improved",
     "improves",
     "profit up",
-    "higher",
     "boost",
     "boosts",
     "soar",
     "soars",
     "top pick",
+    "launch",
+    "launches",
+    "selected",
+    "milestone",
 )
 NEGATIVE = (
     "miss",
     "misses",
+    "missed",
     "fall",
     "falls",
+    "fell",
     "decline",
     "declines",
     "drop",
@@ -64,19 +80,23 @@ NEGATIVE = (
     "slump",
     "downgrade",
     "downgrades",
+    "downgraded",
     "weak",
+    "weaker",
     "loss",
     "losses",
     "cuts guidance",
     "pressure",
     "probe",
     "penalty",
-    "fine",
+    "fined",
     "lawsuit",
     "plunge",
     "plunges",
     "slide",
     "slides",
+    "slip",
+    "slips",
     "lower",
     "concern",
     "concerns",
@@ -84,6 +104,7 @@ NEGATIVE = (
     "headwind",
     "headwinds",
     "resign",
+    "resigns",
     "default",
     "fraud",
     "sell-off",
@@ -96,7 +117,53 @@ NEGATIVE = (
     "underperform",
     "disappoint",
     "disappoints",
+    "challenge",
+    "challenges",
+    "faces",
+    "pause",
+    "worries",
+    "fears",
+    "recall",
+    "recalls",
+    "regulatory action",
+    "warning letter",
+    "strike",
+    "outage",
 )
+_WORDS = re.compile(r"[a-z]+(?:-[a-z]+)?")
+
+#: Headlines that only restate the price move (already in the quant data) or are
+#: quote-page boilerplate. Counting them as "news" would double-count momentum.
+PRICE_ACTION = re.compile(
+    r"\b(share|shares|stock|stocks|scrip|share price)\b[^.]{0,60}?\b(gain\w*|ris(e|es|ing)|rose|jump\w*|surg\w*|"
+    r"fall\w*|fell|slid\w*|slip\w*|drop\w*|declin\w*|tumbl\w*|rall\w*|edg\w* (higher|lower)|"
+    r"hits? (a )?\d+-?(day|week|month|year) (high|low))\b",
+    re.I,
+)
+BOILERPLATE = re.compile(
+    r"(stock price, news, quote|outlook for the week|share price (today|live)|stocks? to (buy|watch)|"
+    r"top (gainers|losers)|technical (view|outlook|analysis)|key financial ratios|price prediction)",
+    re.I,
+)
+NEWS_MAX_AGE_DAYS = 30
+
+
+def headline_sentiment(text: str) -> float:
+    words = _WORDS.findall(text.lower())
+    grams = set(words) | {f"{a} {b}" for a, b in zip(words, words[1:], strict=False)}
+    pos = sum(1 for w in POSITIVE if w in grams)
+    neg = sum(1 for w in NEGATIVE if w in grams)
+    return 0.0 if pos + neg == 0 else (pos - neg) / (pos + neg)
+
+
+def news_type(doc: Document) -> str:
+    """'boilerplate', 'price_action' or 'substantive'."""
+    if BOILERPLATE.search(doc.title):
+        return "boilerplate"
+    if doc.kind is DocKind.NEWS and PRICE_ACTION.search(doc.title):
+        return "price_action"
+    return "substantive"
+
 
 _HIKE = re.compile(
     r"\b(hike[sd]?|rais(e|es|ed|ing)|increas(e|es|ed|ing))\b.{0,50}\b(repo|policy|interest|benchmark|key)\s+rates?"
@@ -111,27 +178,38 @@ _CUT = re.compile(
 _HOLD = re.compile(r"\b(keeps?|kept|holds?|held|unchanged|status quo|pause[sd]?)\b", re.I)
 _BPS = re.compile(r"(\d{1,3})\s*(?:bps|bp|basis\s+points?)", re.I)
 _PCT_POINTS = re.compile(r"\bby\s+(0?\.\d+|\d(?:\.\d+)?)\s*(?:%|percent|percentage\s+points?)", re.I)
-_INDIA_POLICY = re.compile(r"\b(rbi|reserve bank|repo|mpc|monetary policy committee|india)\b", re.I)
+_CENTRAL_BANK = re.compile(r"\b(rbi|reserve bank|central bank|repo|mpc|monetary policy|policy rate)\b", re.I)
+_INDIA = re.compile(r"\b(rbi|reserve bank of india|india|indian)\b", re.I)
+MACRO_HALF_LIFE_DAYS = 7.0
 
 
-def headline_sentiment(text: str) -> float:
-    low = f" {text.lower()} "
-    pos = sum(1 for w in POSITIVE if f" {w}" in low)
-    neg = sum(1 for w in NEGATIVE if f" {w}" in low)
-    return 0.0 if pos + neg == 0 else (pos - neg) / (pos + neg)
+def _age_days(doc: Document) -> float:
+    if doc.added_by_user or doc.published is None:
+        return 0.0
+    try:
+        return max((utcnow() - doc.published).total_seconds() / 86400, 0.0)
+    except TypeError:  # naive datetime from a provider
+        return 0.0
 
 
 def extract_macro_events(store: DocumentStore, verdicts: dict[str, GuardVerdict]) -> list[MacroEvent]:
-    events: list[MacroEvent] = []
+    """Indian policy-rate moves (RBI), de-duplicated, with a recency weight.
+
+    The passage itself must talk about the central bank / policy rate (so a bank
+    raising *deposit* rates is not mistaken for an RBI hike), and the document
+    must be about India (so a US Fed move is ignored). Older events get less
+    weight because markets price news in quickly (half-life 7 days).
+    """
+    found: dict[tuple[str, int], MacroEvent] = {}
     for doc in store.documents:
-        if doc.kind in (DocKind.PRICE, DocKind.FUNDAMENTAL, DocKind.MODEL):
+        if doc.kind in (DocKind.PRICE, DocKind.FUNDAMENTAL, DocKind.MODEL) or not _INDIA.search(doc.full_text):
             continue
         verdict = verdicts.get(doc.doc_id)
         if verdict is None or verdict.status is Status.QUARANTINED:
             continue
         for passage in store.passages_of(doc.doc_id):
             text = passage.text
-            if not _INDIA_POLICY.search(doc.full_text):
+            if not _CENTRAL_BANK.search(text):
                 continue
             hike, cut = _HIKE.search(text), _CUT.search(text)
             if not (hike or cut) or (_HOLD.search(text) and not _BPS.search(text)):
@@ -146,9 +224,17 @@ def extract_macro_events(store: DocumentStore, verdicts: dict[str, GuardVerdict]
                 pm = _PCT_POINTS.search(text)
                 bps = int(round(float(pm.group(1)) * 100)) if pm else 25
             bps = max(5, min(bps, 200))
-            events.append(MacroEvent(kind, bps, doc.doc_id, passage.passage_id, verdict.status, text[:200]))
+            age = _age_days(doc)
+            event = MacroEvent(
+                kind, bps, doc.doc_id, passage.passage_id, verdict.status, text[:200], 0.5 ** (age / MACRO_HALF_LIFE_DAYS), age
+            )
+            key = (kind, bps)
+            current = found.get(key)
+            rank = (event.status is Status.ACCEPTED, verdict.credibility, event.weight)
+            if current is None or rank > (current.status is Status.ACCEPTED, verdicts[current.doc_id].credibility, current.weight):
+                found[key] = event
             break
-    return events
+    return list(found.values())
 
 
 @dataclass
@@ -169,8 +255,10 @@ class EvidencePack:
     fundamental_passages: list[Passage] = field(default_factory=list)
     news: list[NewsItem] = field(default_factory=list)
     model_passages: list[Passage] = field(default_factory=list)
+    official_passages: list[Passage] = field(default_factory=list)
     macro: list[MacroEvent] = field(default_factory=list)
     held_out: list[tuple[Document, GuardVerdict]] = field(default_factory=list)
+    price_news: int = 0  # price-move headlines skipped (already in the price data)
 
     def find(self, passages: list[Passage], *needles: str) -> Passage | None:
         for p in passages:
@@ -181,7 +269,7 @@ class EvidencePack:
 
     def evidence_triples(self, store: DocumentStore, limit: int = 30) -> list[tuple[str, str, str]]:
         out: list[tuple[str, str, str]] = []
-        for p in self.price_passages + self.fundamental_passages + self.model_passages:
+        for p in self.price_passages + self.official_passages + self.fundamental_passages + self.model_passages:
             out.append((p.passage_id, store.get_doc(p.doc_id).source_name, p.text))  # type: ignore[union-attr]
         for item in self.news:
             out.append((item.passage.passage_id, item.doc.source_name, item.passage.text))
@@ -222,7 +310,17 @@ class ResearchAgent:
                 pack.fundamental_passages.extend(passages)
             elif doc.kind is DocKind.MODEL:
                 pack.model_passages.extend(passages)
+            elif doc.kind is DocKind.OFFICIAL and doc.ticker == ticker:
+                pack.official_passages.extend(passages)
             elif doc.kind in (DocKind.NEWS, DocKind.FILING, DocKind.SOCIAL) and doc.ticker == ticker and passages:
+                kind = news_type(doc)
+                too_old = doc.kind is DocKind.NEWS and _age_days(doc) > NEWS_MAX_AGE_DAYS
+                off_topic = doc.kind is DocKind.NEWS and not doc.added_by_user and not mentions_company(doc.title, ticker)
+                if kind == "boilerplate" or too_old or off_topic:
+                    continue
+                if kind == "price_action":
+                    pack.price_news += 1
+                    continue
                 news_items.append(NewsItem(passages[0], doc, headline_sentiment(doc.full_text), verdict.credibility))
         news_items.sort(key=lambda n: (n.doc.added_by_user, n.doc.published.timestamp() if n.doc.published else 0.0), reverse=True)
         pack.news = news_items[:max_news]

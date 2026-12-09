@@ -12,6 +12,7 @@ import json
 import os
 import re
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -32,6 +33,29 @@ STATUS_BADGE = {
     Status.QUARANTINED: "⛔ QUARANTINED (attack)",
 }
 STANCE_ICON = {"bull": "🟢", "bear": "🔴", "neutral": "⚪"}
+MAX_FEED_ITEMS = 50  # keeps a shared demo app responsive
+
+GLOSSARY_EN = """
+- **NIFTY 50**: an index that tracks India's 50 biggest listed companies. "Beating the NIFTY" means a stock rose more
+  (or fell less) than this basket over the same period.
+- **55% probability**: if the desk made many calls like this, about 55 out of 100 should come true. 50% means
+  "no idea"; the desk never goes beyond 70% because four weeks is a very short time.
+- **Verified claim**: a point backed by a specific source passage that the desk checked, including every number.
+- **Held out / quarantined**: rumours, hype or suspicious documents the desk refused to use.
+- **Paper portfolio**: pretend money only, to show how the ideas could be combined safely. Nothing is bought.
+- **Stop-loss**: a pre-set price at which a (paper) position would be closed to limit losses.
+"""
+
+GLOSSARY_HI = """
+- **NIFTY 50**: भारत की 50 सबसे बड़ी कंपनियों का सूचकांक। "NIFTY को हराना" यानी उसी समय में शेयर का
+  इस समूह से ज़्यादा बढ़ना (या कम गिरना)।
+- **55% संभावना**: अगर ऐसे बहुत सारे अनुमान लगाए जाएँ, तो लगभग 100 में से 55 सही होने चाहिए। 50% का मतलब
+  "पता नहीं"; 4 हफ़्ते बहुत कम समय है, इसलिए हम 70% से ऊपर नहीं जाते।
+- **जाँचा हुआ तर्क**: ऐसी बात जिसका स्रोत और हर आँकड़ा हमने जाँचा है।
+- **रोका गया / क्वारंटीन**: अफ़वाहें, प्रचार या संदिग्ध दस्तावेज़ जिनका इस्तेमाल नहीं किया गया।
+- **पेपर पोर्टफोलियो**: सिर्फ़ काल्पनिक पैसा, यह दिखाने के लिए कि विचारों को सुरक्षित तरीके से कैसे जोड़ा जाए।
+- **स्टॉप-लॉस**: पहले से तय भाव, जिस पर नुकसान सीमित करने के लिए (काल्पनिक) सौदा बंद होगा।
+"""
 
 
 # ---------------------------------------------------------------------------
@@ -180,11 +204,17 @@ elif snapshot.mode != "live":
 else:
     st.caption(f"Live data fetched {snapshot.fetched_at:%d %b %Y %H:%M} UTC · sources listed under ‘How it works’.")
 
+guard_counts = {s: sum(1 for v in result.verdicts.values() if v.status is s) for s in Status}
+data_chip = {"live": "🟢 Live NSE data", "live-cached": "🟠 Last live fetch (cached)"}.get(snapshot.mode, "🔴 Synthetic test data")
+engine_chip = "🤖 Gemini debate on" if result.engine.startswith("gemini") else "⚙️ Rule-based agents"
+st.markdown(
+    f"{data_chip} &nbsp;·&nbsp; {engine_chip} &nbsp;·&nbsp; 🛡️ {guard_counts[Status.UNVERIFIED]} held out, "
+    f"{guard_counts[Status.QUARANTINED]} quarantined &nbsp;·&nbsp; 📎 {pct(result.citation_faithfulness)} of claims passed source checks"
+)
+
 tab_desk, tab_deep, tab_feed, tab_pf, tab_cal, tab_how = st.tabs(
     ["📊 Desk", "🔎 Deep dive & debate", "🛡️ Live feed & Market Shock", "💼 Paper portfolio", "📈 Calibration", "ℹ️ How it works"]
 )
-
-guard_counts = {s: sum(1 for v in result.verdicts.values() if v.status is s) for s in Status}
 
 # ---------------------------------------------------------------------------
 # Desk overview
@@ -218,6 +248,9 @@ with tab_desk:
         else:
             st.success("No forecast moved: the desk did not act on this item (see the Live feed tab for why).")
 
+    with st.expander("👋 New to investing? Read this first" if lang == "en" else "👋 निवेश में नए हैं? पहले यह पढ़ें"):
+        st.markdown(GLOSSARY_HI if lang == "hi" else GLOSSARY_EN)
+
     accepted_macro = [e for e in result.macro_events if e.status is Status.ACCEPTED]
     if accepted_macro:
         st.warning(
@@ -226,6 +259,46 @@ with tab_desk:
         )
 
     st.subheader(f"Forecasts: probability of beating the {BENCHMARK_NAME} over the next 4 weeks")
+    chart_df = pd.DataFrame(
+        [
+            {
+                "Stock": a.forecast.ticker.replace(".NS", ""),
+                "Company": a.forecast.name,
+                "Probability": a.forecast.p_outperform,
+                "Points vs coin flip": round((a.forecast.p_outperform - 0.5) * 100, 1),
+                "Lean": a.forecast.direction,
+            }
+            for a in result.analyses.values()
+        ]
+    )
+    order = chart_df.sort_values("Points vs coin flip", ascending=False)["Stock"].tolist()
+    bars = (
+        alt.Chart(chart_df)
+        .mark_bar(cornerRadius=3)
+        .encode(
+            x=alt.X("Points vs coin flip:Q", title="Percentage points above / below 50% (coin flip)", scale=alt.Scale(domain=[-20, 20])),
+            y=alt.Y("Stock:N", sort=order, title=None),
+            color=alt.Color(
+                "Lean:N",
+                scale=alt.Scale(domain=["Outperform", "Underperform"], range=["#1a7f37", "#c62828"]),
+                legend=alt.Legend(orient="bottom", title=None),
+            ),
+            tooltip=["Company", alt.Tooltip("Probability:Q", format=".0%"), "Lean"],
+        )
+    )
+    text = {"x": alt.X("Points vs coin flip:Q"), "y": alt.Y("Stock:N", sort=order), "text": alt.Text("Probability:Q", format=".0%")}
+    labels = alt.layer(
+        alt.Chart(chart_df).transform_filter("datum['Points vs coin flip'] >= 0").mark_text(align="left", dx=4, fontSize=12).encode(**text),
+        alt.Chart(chart_df)
+        .transform_filter("datum['Points vs coin flip'] < 0")
+        .mark_text(align="right", dx=-4, fontSize=12)
+        .encode(**text),
+    )
+    st.altair_chart((bars + labels).properties(height=34 * len(chart_df) + 40), width="stretch")
+    st.caption(
+        "Green bars lean towards beating the index, red towards lagging it. Most bars are short on purpose: "
+        "over four weeks, nobody can honestly be very sure."
+    )
     table = pd.DataFrame(
         [
             {
@@ -270,49 +343,58 @@ with tab_deep:
     store = result.store
 
     left, right = st.columns([1, 2])
-    with left:
+    with left, st.container(border=True):
         st.metric(
             f"P({fc.ticker.replace('.NS', '')} beats {BENCHMARK_NAME}, 4 weeks)",
             pct(fc.p_outperform),
             delta=f"{(fc.p_outperform - 0.5) * 100:+.1f} pts vs coin flip",
         )
-        st.write(f"**Lean:** {fc.direction} · **Confidence:** {fc.confidence_label}")
-        st.write(f"**Forecast window:** until {fc.horizon_end} · **Engine:** {fc.engine}")
+        st.progress(fc.p_outperform, text=f"{fc.direction} · confidence: {fc.confidence_label}")
+        st.write(f"**Forecast window:** until {fc.horizon_end}")
+        st.write(f"**Engine:** {fc.engine}")
         if fc.last_price:
             st.write(f"**Last close:** INR {fc.last_price:,.2f}")
-    with right:
-        st.markdown("**How the judge got there**")
-        steps = [{"Step": "Start: coin flip", "Points": 50.0}]
-        for label, delta in fc.adjustments:
-            steps.append({"Step": label, "Points": round(delta * 100, 1)})
-        steps.append({"Step": "Final probability (clipped to 30–70%)", "Points": round(fc.p_outperform * 100, 1)})
-        st.dataframe(pd.DataFrame(steps), hide_index=True, width="stretch")
+    with right, st.container(border=True):
+        st.markdown("#### " + ("💬 Explained simply" if lang == "en" else "💬 आसान भाषा में"))
+        explanation, violations = explain(fc, lang, llm if llm.enabled else None)
+        st.markdown(explanation)
+        speak_button(explanation, lang, key=f"exp{deep_ticker}")
+        if violations:
+            st.caption(f"Guardrails rewrote: {', '.join(violations)}")
 
+    st.subheader("⚖️ How the judge got there")
+    steps = [{"Step": "Start: coin flip", "Points": 50.0}]
+    for label, delta in fc.adjustments:
+        steps.append({"Step": label, "Points": round(delta * 100, 1)})
+    steps.append({"Step": "Final probability (clipped to 30–70%)", "Points": round(fc.p_outperform * 100, 1)})
+    st.dataframe(pd.DataFrame(steps), hide_index=True, width="stretch")
     st.markdown(f"**Judge's thesis:** {fc.thesis}")
 
-    st.subheader("The debate")
+    st.subheader("🗣️ The debate")
+    st.caption("✅ = passed the citation check and was used · ❌ = refused (reason under ‘Sources & check’)")
     cols = st.columns(3)
     for col, agent in zip(cols, ("Bull", "Bear", "Skeptic"), strict=True):
         with col:
-            st.markdown(f"### {'🐂' if agent == 'Bull' else '🐻' if agent == 'Bear' else '🧐'} {agent}")
+            st.markdown(f"#### {'🐂' if agent == 'Bull' else '🐻' if agent == 'Bear' else '🧐'} {agent}")
             claims = a.debate.get(agent, [])
             if not claims:
                 st.caption("No argument met the evidence bar.")
             for c in claims:
-                icon = "✅" if c.verified else "❌"
-                cites = html.escape(", ".join(c.citations) or "nothing")
-                st.markdown(
-                    f"{icon} {STANCE_ICON[c.stance]} {html.escape(c.text)}  \n<small>{html.escape(c.agent)} · cites {cites}</small>",
-                    unsafe_allow_html=True,
-                )
-                with st.expander("Sources & check", expanded=False):
-                    st.caption(c.verification_note)
-                    for pid in c.citations:
-                        passage = store.get_passage(pid)
-                        doc = store.doc_of_passage(pid)
-                        if passage and doc:
-                            link = f" — [open source]({doc.url})" if doc.url.startswith("http") else ""
-                            st.markdown(f"**[{pid}]** _{doc.source_name}_{link}  \n> {passage.text}")
+                with st.container(border=True):
+                    icon = "✅" if c.verified else "❌"
+                    cites = html.escape(", ".join(c.citations) or "nothing")
+                    st.markdown(
+                        f"{icon} {STANCE_ICON[c.stance]} {html.escape(c.text)}  \n<small>{html.escape(c.agent)} · cites {cites}</small>",
+                        unsafe_allow_html=True,
+                    )
+                    with st.expander("Sources & check", expanded=False):
+                        st.caption(c.verification_note)
+                        for pid in c.citations:
+                            passage = store.get_passage(pid)
+                            doc = store.doc_of_passage(pid)
+                            if passage and doc:
+                                link = f" — [open source]({doc.url})" if doc.url.startswith("http") else ""
+                                st.markdown(f"**[{pid}]** _{doc.source_name}_{link}  \n> {passage.text}")
 
     if fc.rejected_claims:
         with st.expander(f"❌ {len(fc.rejected_claims)} claim(s) the desk refused to make"):
@@ -326,13 +408,7 @@ with tab_deep:
                 for r in verdict.reasons[1:]:
                     st.caption(r)
 
-    st.subheader("Explained simply" if lang == "en" else "आसान भाषा में")
-    explanation, violations = explain(fc, lang, llm if llm.enabled else None)
-    st.markdown(explanation)
-    speak_button(explanation, lang, key=f"exp{deep_ticker}")
-    if violations:
-        st.caption(f"Guardrails rewrote: {', '.join(violations)}")
-    st.markdown("**What would change our mind:**")
+    st.markdown("**🔄 What would change our mind:**")
     for line in fc.invalidation:
         st.markdown(f"- {line}")
 
@@ -361,9 +437,9 @@ with tab_feed:
         )
     with st.form("add_item", clear_on_submit=True):
         f1, f2 = st.columns([3, 2])
-        title = f1.text_input("Headline / post", placeholder="e.g. RBI hikes repo rate by 25 bps")
-        source = f2.text_input("Source name", placeholder="e.g. Reuters, RBI, @someone on X")
-        body = st.text_area("Full text (optional)", height=100)
+        title = f1.text_input("Headline / post", placeholder="e.g. RBI hikes repo rate by 25 bps", max_chars=300)
+        source = f2.text_input("Source name", placeholder="e.g. Reuters, RBI, @someone on X", max_chars=80)
+        body = st.text_area("Full text (optional)", height=100, max_chars=5000)
         g1, g2, g3 = st.columns(3)
         kind = g1.selectbox("Type", [DocKind.NEWS, DocKind.SOCIAL, DocKind.FILING, DocKind.OFFICIAL], format_func=lambda k: k.value.title())
         ticker_choice = g2.selectbox(
@@ -371,9 +447,11 @@ with tab_feed:
             ["auto", "market"] + available,
             format_func=lambda t: {"auto": "Auto-detect from text", "market": "Whole market / macro"}.get(t, t.replace(".NS", "")),
         )
-        url = g3.text_input("Link (optional)")
+        url = g3.text_input("Link (optional)", max_chars=500)
         submitted = st.form_submit_button("➕ Add to feed & re-run analysis", type="primary")
-    if submitted and title.strip():
+    if submitted and title.strip() and len(ss.feed) >= MAX_FEED_ITEMS:
+        st.warning(f"The live feed holds at most {MAX_FEED_ITEMS} added items. Use ‘Remove all added items’ first.")
+    elif submitted and title.strip():
         ticker_arg = None if ticker_choice == "market" else ticker_choice
         ss.feed.append(make_user_document(title, body, source, url, kind, ticker_arg))
         ss.last_change = {"title": title.strip(), "before": _snapshot_probs()}
@@ -505,11 +583,29 @@ with tab_cal:
     st.caption(f"{cal.note} Train samples: {cal.n_train}, test samples: {cal.n_test}, directional hit rate: {cal.hit_rate:.0%}.")
     if cal.bins:
         rel = pd.DataFrame(cal.bins)
-        rel["perfect calibration"] = rel["p_mean"]
-        st.line_chart(
-            rel.set_index("p_mean")[["observed", "perfect calibration"]], x_label="Forecast probability", y_label="Observed frequency"
+        rel["Observed % that beat the index"] = rel["observed"] * 100
+        rel["Forecast %"] = rel["p_mean"] * 100
+        base = alt.Chart(rel).encode(x=alt.X("bucket:N", title="Signal strength (Q1 = weakest, Q5 = strongest)", sort=None))
+        chart = (
+            base.mark_bar(color="#2457d6", opacity=0.8).encode(
+                y=alt.Y("Observed % that beat the index:Q", scale=alt.Scale(domain=[0, 100]), title="% of past calls"),
+                tooltip=[
+                    "bucket",
+                    "n",
+                    alt.Tooltip("Observed % that beat the index:Q", format=".1f"),
+                    alt.Tooltip("Forecast %:Q", format=".1f"),
+                ],
+            )
+            + base.mark_point(color="#111827", size=80, filled=True).encode(y="Forecast %:Q")
+            + alt.Chart(pd.DataFrame({"y": [50]})).mark_rule(strokeDash=[4, 4], color="#c62828").encode(y="y:Q")
         )
-        st.caption("Reliability chart: the closer the ‘observed’ line is to the diagonal, the better calibrated the forecasts.")
+        st.altair_chart(chart.properties(height=320), width="stretch")
+        st.caption(
+            "Bars: how often stocks in each signal bucket actually beat the NIFTY 50 over the next 4 weeks (out-of-sample). "
+            "Dots: the probability the desk would have forecast. Dashed line: 50%. If the bars barely rise from Q1 to Q5, "
+            "the signal is weak, and the desk keeps its forecasts close to 50%."
+        )
+
 
 # ---------------------------------------------------------------------------
 # How it works
@@ -519,7 +615,7 @@ with tab_how:
         """
         digraph G {
           rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#f4f6fb", fontname="Helvetica"];
-          data [label="Live data\\nyfinance · Google News RSS\\nNSE filings · RBI RSS\\n+ judge feed items"];
+          data [label="Live data\\nyfinance · NSE official MCP\\nGoogle News RSS · NSE filings · RBI RSS\\n+ judge feed items"];
           guard [label="Manipulation Guard\\nquarantine injections\\nhold out rumours & hype\\nverify high-impact claims", fillcolor="#fde8e8"];
           research [label="Researcher\\nevidence pack\\n(citable passages)"];
           bull [label="Bull"]; bear [label="Bear"]; skeptic [label="Skeptic"];

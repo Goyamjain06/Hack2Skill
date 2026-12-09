@@ -39,7 +39,7 @@ Judges can **add any item to the feed and re-run the whole analysis live**. The 
 
 | # | Requirement | Implementation | Code |
 |---|---|---|---|
-| 01 | Researches | Live prices, fundamentals, Google News, NSE filings and RBI releases are split into passages with stable IDs (`NEWS-INFY-3fa2c1d0#p1`) | `research_desk/data/`, `agents/researcher.py` |
+| 01 | Researches | Live prices, fundamentals, Google News, NSE filings, NSE's official MCP feed and RBI releases are split into passages with stable IDs (`NEWS-INFY-3fa2c1d0#p1`) | `research_desk/data/`, `agents/researcher.py` |
 | 02 | Debates | Bull, Bear and Skeptic agents. With Gemini, a rebuttal round where each side attacks the other's claims. The Judge weighs only verified claims | `agents/debate.py`, `agents/judge.py` |
 | 03 | Commits to a forecast | `p = quant base rate + capped debate adjustment + capped macro adjustment`, clipped to 30–70%. Because the target is *relative* to the index, the quant trend signal is measured against the index, and evidence and macro adjustments are centred across the stocks covered: upbeat coverage of every large cap, or a hike that hits the whole market, doesn't tilt any single call. The quant signal's shrinkage is chosen by a walk-forward backtest and scored with the **Brier score** against a coin flip | `forecasting.py`, `agents/judge.py` |
 | 04 | Cites everything | The Citation Verifier rejects a claim if it has no citation, cites a passage that doesn't exist, cites a held-out source, uses a number missing from the passage, or barely overlaps with the passage. Rejected claims are shown with the reason | `agents/citations.py` |
@@ -69,6 +69,7 @@ All market facts come from free, public sources. Each provider's terms are follo
 | **Google News RSS** (India edition) | Company headlines from the last 30 days |
 | **NSE corporate announcements** (public website API) | Exchange filings. Best effort: NSE often blocks cloud servers, and the desk degrades gracefully |
 | **Reserve Bank of India press-release RSS** | Policy and macro announcements |
+| **NSE official MCP servers** (`mcp.nseindia.in`, the exchange's Model Context Protocol interface built for AI apps) | Official price cross-check against Yahoo, plus corporate actions (dividends, splits, bonus) as citable filings. Queried through a small built-in MCP client (JSON-RPC over Streamable HTTP) |
 | **Feed items added in the app** | Judges' and users' own items, always vetted by the Manipulation Guard |
 
 If live data can't be reached, the app falls back to **synthetic test fixtures** and shows a red banner saying so. Fixtures exist only for automated tests and offline demos. They are never presented as real data.
@@ -106,7 +107,7 @@ python scripts/run_desk.py                          # live data
 python scripts/run_desk.py --shock rate_hike --shock fraud:INFY.NS --shock poison:TCS.NS
 ```
 
-Tests (55 tests: guard, citations, Market Shock cases, risk, guardrails, calibration, live-data path with mocked providers, Gemini path with a fake LLM). They run offline, with no network and no API key:
+Tests (75 tests: guard, citations, Market Shock cases, risk, guardrails, calibration, live-data path with mocked providers, Gemini path with a fake LLM, NSE MCP client with a fake server). They run offline, with no network and no API key:
 
 ```bash
 pip install -r requirements-dev.txt
@@ -130,7 +131,7 @@ research_desk/
   forecasting.py            quant signal + walk-forward calibration (Brier)
   pipeline.py               orchestrator + live feed items
   scenarios.py              Market Shock test items
-  data/                     yfinance, news/RSS/NSE/RBI fetchers, passage store, fixtures
+  data/                     yfinance, news/RSS/NSE/RBI fetchers, NSE MCP client, passage store, fixtures
   agents/                   guard, researcher, debate, citations, judge, risk, explainer, guardrails, llm
 scripts/run_desk.py         CLI: forecasts + paper portfolio to outputs/
 tests/                      pytest suite (offline); CI in .github/workflows/tests.yml

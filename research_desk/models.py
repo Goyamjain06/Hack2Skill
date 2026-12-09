@@ -84,6 +84,8 @@ class MacroEvent:
     passage_id: str
     status: Status
     summary: str
+    weight: float = 1.0  # recency weight: markets price news in quickly
+    age_days: float = 0.0
 
 
 @dataclass

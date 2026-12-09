@@ -7,6 +7,7 @@ behaviour in one place. Nothing in this file is investment advice.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 
 # --------------------------------------------------------------------------
@@ -39,6 +40,34 @@ def company_name(ticker: str) -> str:
 
 def sector_of(ticker: str) -> str:
     return UNIVERSE.get(ticker, {}).get("sector", "Other")
+
+
+_EXTRA_ALIASES = {
+    "LT.NS": {"larsen", "l&t", "larsen & toubro", "larsen and toubro"},
+    "SBIN.NS": {"sbi", "state bank"},
+    "TCS.NS": {"tata consultancy"},
+    "HINDUNILVR.NS": {"hul", "hindustan unilever"},
+    "BHARTIARTL.NS": {"airtel"},
+    "ICICIBANK.NS": {"icici"},
+    "HDFCBANK.NS": {"hdfc bank"},
+    "SUNPHARMA.NS": {"sun pharma"},
+    "MARUTI.NS": {"maruti"},
+}
+
+
+def company_aliases(ticker: str) -> set[str]:
+    """Lower-case names a headline might use for this company."""
+    meta = UNIVERSE.get(ticker, {})
+    name = meta.get("name", "").lower()
+    aliases = {ticker.replace(".NS", "").lower(), name} | _EXTRA_ALIASES.get(ticker, set())
+    if ticker not in ("LT.NS", "SBIN.NS", "HDFCBANK.NS", "ICICIBANK.NS", "BHARTIARTL.NS") and name:
+        aliases.add(name.split()[0])
+    return {a for a in aliases if len(a) >= 3}
+
+
+def mentions_company(text: str, ticker: str) -> bool:
+    low = text.lower()
+    return any(re.search(rf"(?<![a-z]){re.escape(a)}(?![a-z])", low) for a in company_aliases(ticker))
 
 
 # --------------------------------------------------------------------------

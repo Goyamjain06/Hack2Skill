@@ -5,7 +5,8 @@
       "Yahoo Finance via yfinance \u2014 NSE daily prices, NIFTY 50 index, company fundamentals, ticker news",
       "Google News RSS (India edition) \u2014 company headlines",
       "NSE corporate announcements API \u2014 exchange filings (best effort)",
-      "Reserve Bank of India press-release RSS \u2014 policy/macro events"
+      "Reserve Bank of India press-release RSS \u2014 policy/macro events",
+      "NSE official MCP servers (mcp.nseindia.in) \u2014 official price cross-check and corporate actions"
     ],
     "engine": "rule-based",
     "calibration": "Out-of-sample Brier score 0.2513 versus 0.2500 for a coin flip (skill -0.5%) over 252 historical 4-week forecasts; shrinkage factor 0.25."
@@ -21,18 +22,7 @@
         "price": 2693.0,
         "quantity": 55,
         "stop_loss_price": 2477.56,
-        "p_outperform": 0.5447
-      },
-      {
-        "ticker": "HDFCBANK.NS",
-        "name": "HDFC Bank",
-        "sector": "Financials",
-        "weight": 0.1499045,
-        "value_inr": 149904.5,
-        "price": 866.5,
-        "quantity": 173,
-        "stop_loss_price": 797.18,
-        "p_outperform": 0.5266
+        "p_outperform": 0.5636
       },
       {
         "ticker": "ICICIBANK.NS",
@@ -43,27 +33,27 @@
         "price": 1665.3,
         "quantity": 90,
         "stop_loss_price": 1532.08,
-        "p_outperform": 0.5348
+        "p_outperform": 0.5438
       }
     ],
-    "cash_inr": 552103.5,
+    "cash_inr": 702008.0,
     "capital_inr": 1000000.0,
     "metrics": {
-      "expected_volatility": 0.0838,
-      "hist_sharpe_1y": -0.62,
-      "hist_max_drawdown_1y": -0.1063,
+      "expected_volatility": 0.0609,
+      "hist_sharpe_1y": -0.61,
+      "hist_max_drawdown_1y": -0.0717,
       "benchmark_sharpe_1y": -0.39
     },
     "stress_tests": [
       {
         "name": "Market crash: NIFTY 50 falls 10%",
-        "loss_pct": -0.046202027618153216,
+        "loss_pct": -0.02718306284419674,
         "within_limit": true,
         "detail": "Loss = sum(weight x beta x -10%)."
       },
       {
         "name": "Surprise RBI hike of +50 bps",
-        "loss_pct": -0.008249999999999999,
+        "loss_pct": -0.00375,
         "within_limit": true,
         "detail": "Documented per-sector shock table (config.RATE_SHOCK_50BPS)."
       },
@@ -75,14 +65,14 @@
       },
       {
         "name": "Worst 20-day window in the last 2 years (historical replay)",
-        "loss_pct": -0.06755705985695382,
+        "loss_pct": -0.04130905097573523,
         "within_limit": true,
         "detail": "Today's weights replayed over past prices."
       }
     ],
     "notes": [
-      "Not held (P(beat) below 52%): RELIANCE, INFY, SBIN, BHARTIARTL, ITC, HINDUNILVR, LT, SUNPHARMA, MARUTI."
+      "Not held (P(beat) below 52%): RELIANCE, INFY, HDFCBANK, SBIN, BHARTIARTL, ITC, HINDUNILVR, LT, SUNPHARMA, MARUTI."
     ],
-    "gross_exposure": 0.4478965043945312
+    "gross_exposure": 0.2979920043945312
   }
 }

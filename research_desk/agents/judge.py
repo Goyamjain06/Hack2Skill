@@ -46,8 +46,9 @@ class JudgeAgent:
             if ev.status is not Status.ACCEPTED:
                 continue
             sens = RATE_SENSITIVITY_PER_25BPS.get(pack.sector, RATE_SENSITIVITY_PER_25BPS["Other"])
-            macro += sens * (ev.bps / 25) * (1 if ev.kind == "rate_hike" else -1)
-            notes.append(f"{ev.kind.replace('_', ' ')} {ev.bps} bps")
+            macro += sens * (ev.bps / 25) * (1 if ev.kind == "rate_hike" else -1) * ev.weight
+            age = f", {ev.age_days:.0f} days old, weight {ev.weight:.2f}" if ev.age_days >= 1 else ""
+            notes.append(f"{ev.kind.replace('_', ' ')} {ev.bps} bps{age}")
         macro = float(np.clip(macro, -self.cfg.max_macro_adjustment, self.cfg.max_macro_adjustment))
         return debate, macro, notes
 

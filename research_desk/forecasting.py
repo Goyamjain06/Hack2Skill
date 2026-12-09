@@ -117,12 +117,12 @@ def calibrate(prices: pd.DataFrame, cfg: ForecastConfig | None = None, train_fra
     p_test = 0.5 + k * (_sigmoid(test["score"].to_numpy()) - 0.5)
     y = test["y"].to_numpy()
     hits = float(np.mean((p_test >= 0.5) == (y == 1)))
+    # Reliability by signal quintile: does a stronger signal actually beat the index more often?
     bins = []
-    edges = np.linspace(0.3, 0.7, 5)
-    which = np.digitize(p_test, edges)
-    for b in np.unique(which):
-        mask = which == b
-        bins.append({"p_mean": float(p_test[mask].mean()), "observed": float(y[mask].mean()), "n": int(mask.sum())})
+    order = np.argsort(p_test, kind="stable")
+    for q, idx in enumerate(np.array_split(order, 5), start=1):
+        if len(idx):
+            bins.append({"bucket": f"Q{q}", "p_mean": float(p_test[idx].mean()), "observed": float(y[idx].mean()), "n": int(len(idx))})
     b_model, b_coin = float(np.mean((p_test - y) ** 2)), float(np.mean((0.5 - y) ** 2))
     skill = 1 - b_model / b_coin if b_coin else 0.0
     if skill > 0.01:

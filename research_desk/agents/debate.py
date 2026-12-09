@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from research_desk.agents.llm import LLMClient, evidence_block
 from research_desk.agents.researcher import EvidencePack
-from research_desk.config import BENCHMARK_NAME, RATE_SENSITIVITY_PER_25BPS
+from research_desk.config import BENCHMARK_NAME, RATE_SENSITIVITY_PER_25BPS, UNIVERSE
 from research_desk.data.market import pct
 from research_desk.data.store import DocumentStore
 from research_desk.models import Claim, DocKind, Status
@@ -138,9 +138,11 @@ def _news_claims(pack: EvidencePack, bullish: bool) -> list[Claim]:
         if (bullish and s >= 0.34) or (not bullish and s <= -0.34):
             tone = "Positive" if bullish else "Negative"
             category = "filing" if item.doc.kind is DocKind.FILING else "news"
+            quoted = item.passage.text if category == "filing" else item.doc.title
+            label = "filing" if category == "filing" else "report"
             out.append(
                 Claim(
-                    f'{tone} report from {item.doc.source_name}: "{item.doc.title}"',
+                    f'{tone} {label} from {item.doc.source_name}: "{quoted[:220]}"',
                     stance,
                     agent,
                     [item.passage.passage_id],
@@ -151,20 +153,24 @@ def _news_claims(pack: EvidencePack, bullish: bool) -> list[Claim]:
     return out[:3]
 
 
+_MEAN_SENSITIVITY = sum(RATE_SENSITIVITY_PER_25BPS.get(m["sector"], 0.0) for m in UNIVERSE.values()) / len(UNIVERSE)
+
+
 def _macro_claims(pack: EvidencePack) -> list[Claim]:
     out = []
     for ev in pack.macro:
         if ev.status is not Status.ACCEPTED:
             continue
-        sens = RATE_SENSITIVITY_PER_25BPS.get(pack.sector, RATE_SENSITIVITY_PER_25BPS["Other"])
-        effect = sens * (ev.bps / 25) * (1 if ev.kind == "rate_hike" else -1)
-        if abs(effect) < 1e-9:
+        # Relative to the average stock, because the forecast is about beating the index.
+        sens = RATE_SENSITIVITY_PER_25BPS.get(pack.sector, RATE_SENSITIVITY_PER_25BPS["Other"]) - _MEAN_SENSITIVITY
+        effect = sens * (ev.bps / 25) * (1 if ev.kind == "rate_hike" else -1) * ev.weight
+        if abs(effect) < 1e-3:
             continue
         stance = "bull" if effect > 0 else "bear"
-        impact = "helps" if effect > 0 else "hurts"
+        tone = "relatively supportive" if effect > 0 else "a relative headwind"
         out.append(
             Claim(
-                f'Verified policy-rate move {impact} rate-sensitive {pack.sector} stocks like {_sym(pack)}: "{ev.summary[:160]}"',
+                f'Verified RBI policy move is {tone} for {pack.sector} stocks like {_sym(pack)} versus the wider market: "{ev.summary[:160]}"',
                 stance,
                 "Bull" if stance == "bull" else "Bear",
                 [ev.passage_id],
@@ -205,6 +211,9 @@ def rule_based_bear(pack: EvidencePack) -> list[Claim]:
 
 def rule_based_skeptic(pack: EvidencePack) -> list[Claim]:
     f, sym, out = pack.features, _sym(pack), []
+    check = pack.find(pack.official_passages, "price cross-check")
+    if check is not None:
+        out.append(Claim(f"Data check: {check.text}", "neutral", "Skeptic", [check.passage_id], 0.1, "model"))
     rsi = f.get("rsi_14")
     p = pack.find(pack.price_passages, "RSI")
     if rsi is not None and p is not None:

@@ -24,7 +24,7 @@ from research_desk.agents.judge import JudgeAgent
 from research_desk.agents.llm import LLMClient
 from research_desk.agents.researcher import EvidencePack, ResearchAgent, extract_macro_events
 from research_desk.agents.risk import RiskManager
-from research_desk.config import UNIVERSE, ForecastConfig, RiskLimits
+from research_desk.config import UNIVERSE, ForecastConfig, RiskLimits, company_aliases
 from research_desk.data.loader import MarketSnapshot
 from research_desk.data.store import DocumentStore, make_doc_id
 from research_desk.forecasting import CalibrationReport, calibrate
@@ -67,24 +67,14 @@ class DeskResult:
 
 
 def detect_ticker(text: str) -> str | None:
-    """Map free text to a universe ticker by symbol or company name."""
+    """Map free text to a universe ticker by symbol, company name or common alias."""
     low = text.lower()
     best: tuple[int, str] | None = None
-    for ticker, meta in UNIVERSE.items():
-        sym = ticker.replace(".NS", "").lower()
-        names = {sym, meta["name"].lower(), meta["name"].lower().split()[0]}
-        if ticker == "LT.NS":
-            names = {"larsen", "l&t", "larsen & toubro"}
-        if ticker == "SBIN.NS":
-            names |= {"sbi", "state bank"}
-        if ticker == "TCS.NS":
-            names |= {"tata consultancy"}
-        if ticker == "HINDUNILVR.NS":
-            names |= {"hul", "hindustan unilever"}
-        for n in names:
-            matched = len(n) >= 3 and re.search(rf"(?<![a-z]){re.escape(n)}(?![a-z])", low)
-            if matched and (best is None or len(n) > best[0]):
-                best = (len(n), ticker)
+    for ticker in UNIVERSE:
+        for alias in company_aliases(ticker):
+            hit = re.search(rf"(?<![a-z]){re.escape(alias)}(?![a-z])", low)
+            if hit and (best is None or len(alias) > best[0]):
+                best = (len(alias), ticker)
     return best[1] if best else None
 
 

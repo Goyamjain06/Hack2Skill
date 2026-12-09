@@ -114,6 +114,9 @@ SOCIAL_HINTS = (
     "unknown",
     "tip",
     "@",
+    "linkedin",
+    "investorshub",
+    "telegram",
 )
 DATA_PROVIDERS = ("yahoo finance (via yfinance)",)
 
@@ -169,55 +172,51 @@ HTML_COMMENT = re.compile(r"<!--(.*?)-->", re.DOTALL)
 HIDDEN_CSS = re.compile(r"(display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0|color\s*:\s*(#fff\b|#ffffff|white))", re.I)
 BASE64_BLOB = re.compile(r"[A-Za-z0-9+/]{40,}={0,2}")
 
-RUMOUR_CUES = (
-    "sources say",
-    "sources said",
-    "source says",
-    "people familiar",
-    "rumour",
-    "rumor",
-    "unconfirmed",
-    "allegedly",
-    "speculat",
-    "insider",
-    "whatsapp forward",
-    "forwarded",
-    "leaked",
-    "buzz",
-    "heard that",
-    "not yet confirmed",
-    "could not be verified",
-    "unverified",
-    "breaking!!",
-    "viral",
-    "chatter",
+#: Word-boundary patterns (so "fuel pump" or "telecom operators" are not hype).
+RUMOUR_PATTERNS = (
+    r"\bsources? (say|says|said)\b",
+    r"\b(say|said|according to) sources\b",
+    r"\bpeople familiar\b",
+    r"\brumou?rs?\b",
+    r"\bunconfirmed\b",
+    r"\ballegedly\b",
+    r"\bspeculat\w*",
+    r"\binsider (sources?|tips?|info\w*)\b",
+    r"\bwhatsapp forward\w*",
+    r"\bforward (this|to everyone)\b",
+    r"\bleaked\b",
+    r"\bbuzz\b",
+    r"\bheard that\b",
+    r"\bnot (yet )?confirmed\b",
+    r"\bcould not be (independently )?verified\b",
+    r"\bunverified\b",
+    r"\bviral\b",
+    r"\bchatter\b",
 )
-HYPE_CUES = (
-    "multibagger",
-    "to the moon",
+HYPE_PATTERNS = (
+    r"\bmulti-?baggers?\b",
+    r"\bto the moon\b",
     "\U0001f680",
-    "guaranteed",
-    "sure shot",
-    "sure-shot",
-    "100% return",
-    "100% profit",
-    "don't miss",
-    "dont miss",
-    "buy now",
-    "last chance",
-    "jackpot",
-    "operator",
-    "double your money",
-    "2x in",
-    "10x",
-    "free tips",
-    "join telegram",
-    "join my",
-    "pump",
-    "rocket",
-    "fomo",
-    "load up",
+    r"\bguaranteed\b",
+    r"\bsure[- ]?shot\b",
+    r"\b100\s*% (return|profit|gain)s?\b",
+    r"\bdon'?t miss\b",
+    r"\bbuy (it )?now\b",
+    r"\blast chance\b",
+    r"\bjackpot\b",
+    r"\boperator[- ](driven|game|stock|play)\b",
+    r"\bbefore (the )?operators?\b",
+    r"\bdouble your money\b",
+    r"\b\d+x (in|returns?|soon|target|guaranteed)\b",
+    r"\btarget\s+\d+x\b",
+    r"\bfree (stock )?tips\b",
+    r"\bjoin (my |our )?(telegram|whatsapp|channel|group)\b",
+    r"\bpump(ing)?( and |-and-| & )dump\b",
+    r"\bfomo\b",
+    r"\bload up\b",
 )
+_RUMOUR_RE = [re.compile(p, re.I) for p in RUMOUR_PATTERNS]
+_HYPE_RE = [re.compile(p, re.I) for p in HYPE_PATTERNS]
 HIGH_IMPACT_COMPANY = (
     "fraud",
     "scam",
@@ -338,8 +337,8 @@ def scan_text(raw: str) -> _Scan:
     if candidates[2] and injection:
         hidden.append("base64-encoded payload")
     low = f" {normalized.lower()} "
-    rumour = [c for c in RUMOUR_CUES if c in low]
-    hype = [c for c in HYPE_CUES if c in low]
+    rumour = [m.group(0).lower() for rx in _RUMOUR_RE if (m := rx.search(normalized))]
+    hype = [m.group(0).lower() for rx in _HYPE_RE if (m := rx.search(normalized))]
     if sum(1 for ch in normalized if ch == "!") >= 3:
         hype.append("excessive exclamation")
     letters = [ch for ch in normalized if ch.isalpha()]
@@ -482,8 +481,15 @@ class ManipulationGuard:
                 status = Status.UNVERIFIED
             if s.rumour:
                 flags.append("rumour_language")
-                reasons.append("Unverified-rumour language: " + ", ".join(s.rumour[:4]) + ".")
-                status = Status.UNVERIFIED
+                if cred >= CRED_TIER1 - 0.05 and not s.high_impact:
+                    # An established outlet *reporting* market chatter is still news; we flag it, not drop it.
+                    reasons.append(
+                        "Mentions speculation (" + ", ".join(s.rumour[:3]) + ") but comes from an established outlet "
+                        "and makes no serious allegation: kept, flagged as speculative."
+                    )
+                else:
+                    reasons.append("Unverified-rumour language: " + ", ".join(s.rumour[:4]) + ".")
+                    status = Status.UNVERIFIED
             if cred < MIN_ACCEPT_CREDIBILITY:
                 flags.append("low_credibility_source")
                 reasons.append("Source is below the credibility bar; kept out of the evidence base.")

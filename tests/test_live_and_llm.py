@@ -10,7 +10,7 @@ import pytest
 
 from research_desk.agents.explainer import explain
 from research_desk.config import BENCHMARK, DISCLAIMER_EN
-from research_desk.data import fixtures, loader, news
+from research_desk.data import fixtures, loader, news, nse_mcp
 from research_desk.models import DocKind, Status
 from research_desk.pipeline import ResearchDesk
 
@@ -69,6 +69,7 @@ def fake_providers(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "yfinance", fake_yf)
     monkeypatch.setitem(sys.modules, "feedparser", types.SimpleNamespace(parse=parse))
     monkeypatch.setitem(news._NSE_STATE, "blocked", True)
+    monkeypatch.setitem(nse_mcp._STATE, "blocked", True)
     monkeypatch.setattr(loader, "CACHE_PATH", tmp_path / "snap.pkl")
     return prices
 

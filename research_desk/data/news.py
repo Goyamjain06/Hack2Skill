@@ -14,7 +14,7 @@ from __future__ import annotations
 import html
 import logging
 import re
-from datetime import datetime, UTC
+from datetime import UTC, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.parse import quote_plus, urlparse
@@ -24,6 +24,7 @@ from research_desk.models import DocKind, Document
 
 log = logging.getLogger(__name__)
 
+IST = timezone(timedelta(hours=5, minutes=30))
 _TAG = re.compile(r"<[^>]+>")
 _WS = re.compile(r"\s+")
 USER_AGENT = "Mozilla/5.0 (research-desk hackathon project; educational use)"
@@ -56,6 +57,11 @@ def _parse_date(value: Any) -> datetime | None:
             return datetime.fromtimestamp(value, tz=UTC)
         if isinstance(value, str) and value[:4].isdigit():
             return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        for fmt in ("%d-%b-%Y %H:%M:%S", "%d-%b-%Y"):  # NSE announcement dates
+            try:
+                return datetime.strptime(str(value), fmt).replace(tzinfo=IST)
+            except ValueError:
+                continue
         return parsedate_to_datetime(str(value))
     except (ValueError, TypeError, OverflowError):
         return None
