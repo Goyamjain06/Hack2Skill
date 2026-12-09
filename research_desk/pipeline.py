@@ -161,15 +161,27 @@ class ResearchDesk:
         timings["guard_s"] = time.perf_counter() - t1
 
         t2 = time.perf_counter()
-        analyses: dict[str, TickerAnalysis] = {}
+        staged = []
         for ticker in snapshot.tickers:
             pack = self.researcher.build(ticker, snapshot.features[ticker], store, verdicts, macro)
             use_llm = self.llm if (self.llm is not None and ticker in deep_dive) else None
             debate = run_debate(pack, store, use_llm)
             claims = [c for agent_claims in debate.values() for c in agent_claims]
             verified, rejected, report = self.verifier.verify(claims, store, verdicts)
-            engine = self.llm.engine_name if use_llm is not None and use_llm.enabled and self.llm.model else "rule-based"
-            forecast = self.judge.decide(pack, verified, rejected, calibration, engine)
+            llm_ok = use_llm is not None and use_llm.enabled and getattr(self.llm, "model", None)
+            engine = self.llm.engine_name if llm_ok else "rule-based"
+            staged.append((ticker, pack, debate, verified, rejected, report, engine))
+
+        # Centre evidence adjustments across the universe (needs >= 4 names to be meaningful).
+        debate_center = macro_center = 0.0
+        if len(staged) >= 4:
+            raws = [self.judge.raw_adjustments(pack, verified) for _, pack, _, verified, *_ in staged]
+            debate_center = sum(r[0] for r in raws) / len(raws)
+            macro_center = sum(r[1] for r in raws) / len(raws)
+
+        analyses: dict[str, TickerAnalysis] = {}
+        for ticker, pack, debate, verified, rejected, report, engine in staged:
+            forecast = self.judge.decide(pack, verified, rejected, calibration, engine, debate_center, macro_center)
             analyses[ticker] = TickerAnalysis(pack, debate, report, forecast)
         timings["agents_s"] = time.perf_counter() - t2
 

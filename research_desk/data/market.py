@@ -30,7 +30,7 @@ class MarketDataError(RuntimeError):
     """Raised when live market data cannot be fetched."""
 
 
-def fetch_prices(tickers: list[str], period: str = "3y") -> pd.DataFrame:
+def fetch_prices(tickers: list[str], period: str = "5y") -> pd.DataFrame:
     """Daily adjusted close prices, one column per ticker (benchmark included)."""
     import yfinance as yf  # imported lazily so tests run without network
 
@@ -133,12 +133,13 @@ def compute_features(prices: pd.DataFrame, ticker: str) -> dict[str, float | Non
     for w, key in ((W_1M, "rel_1m"), (W_3M, "rel_3m"), (W_6M, "rel_6m")):
         a, b = _ret(s, w), _ret(idx, w)
         feats[key] = None if a is None or b is None else a - b
-    if len(s) >= 200:
+    if len(s) >= 200 and len(idx) >= 200:
         dma200 = float(s.tail(200).mean())
         feats["dma_200"] = dma200
         feats["dist_200dma"] = float(s.iloc[-1] / dma200 - 1)
+        feats["rel_dist_200dma"] = feats["dist_200dma"] - float(idx.iloc[-1] / idx.tail(200).mean() - 1)
     else:
-        feats["dma_200"] = feats["dist_200dma"] = None
+        feats["dma_200"] = feats["dist_200dma"] = feats["rel_dist_200dma"] = None
     joined = pd.concat([rets, idx_rets], axis=1, join="inner").tail(W_12M)
     if len(joined) > 60:
         cov = np.cov(joined.iloc[:, 0], joined.iloc[:, 1])

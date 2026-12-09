@@ -37,6 +37,20 @@ class JudgeAgent:
         self.cfg = cfg or ForecastConfig()
         self.limits = limits or RiskLimits()
 
+    def raw_adjustments(self, pack: EvidencePack, verified: list[Claim]) -> tuple[float, float, list[str]]:
+        """Uncentred debate and macro adjustments (the pipeline centres them across stocks)."""
+        net = sum(SIGN[c.stance] * c.strength * CATEGORY_WEIGHT[c.category] for c in verified if c.category in CATEGORY_WEIGHT)
+        debate = float(np.clip(0.015 * net, -self.cfg.max_debate_adjustment, self.cfg.max_debate_adjustment))
+        macro, notes = 0.0, []
+        for ev in pack.macro:
+            if ev.status is not Status.ACCEPTED:
+                continue
+            sens = RATE_SENSITIVITY_PER_25BPS.get(pack.sector, RATE_SENSITIVITY_PER_25BPS["Other"])
+            macro += sens * (ev.bps / 25) * (1 if ev.kind == "rate_hike" else -1)
+            notes.append(f"{ev.kind.replace('_', ' ')} {ev.bps} bps")
+        macro = float(np.clip(macro, -self.cfg.max_macro_adjustment, self.cfg.max_macro_adjustment))
+        return debate, macro, notes
+
     def decide(
         self,
         pack: EvidencePack,
@@ -44,32 +58,38 @@ class JudgeAgent:
         rejected: list[Claim],
         calibration: CalibrationReport,
         engine: str,
+        debate_center: float = 0.0,
+        macro_center: float = 0.0,
     ) -> Forecast:
+        """``*_center`` = average adjustment across the stocks covered.
+
+        The target is *relative* (beat the index these stocks belong to), so
+        evidence that lifts every stock equally (e.g. upbeat coverage of all
+        large caps, or a rate hike that hits the whole market) should not tilt
+        any single forecast. Subtracting the cross-sectional average keeps the
+        desk's forecasts centred near 50% on average, as they must be.
+        """
         f = pack.features
-        score = raw_score(f.get("rel_6m"), f.get("rel_1m"), f.get("dist_200dma"), f.get("vol_1y"))
+        rel_dist = f.get("rel_dist_200dma", f.get("dist_200dma"))
+        score = raw_score(f.get("rel_6m"), f.get("rel_1m"), rel_dist, f.get("vol_1y"))
         base = probability(score, calibration.k)
 
-        net = sum(SIGN[c.stance] * c.strength * CATEGORY_WEIGHT[c.category] for c in verified if c.category in CATEGORY_WEIGHT)
-        debate_adj = float(np.clip(0.015 * net, -self.cfg.max_debate_adjustment, self.cfg.max_debate_adjustment))
-
-        macro_adj = 0.0
-        macro_notes = []
-        for ev in pack.macro:
-            if ev.status is not Status.ACCEPTED:
-                continue
-            sens = RATE_SENSITIVITY_PER_25BPS.get(pack.sector, RATE_SENSITIVITY_PER_25BPS["Other"])
-            delta = sens * (ev.bps / 25) * (1 if ev.kind == "rate_hike" else -1)
-            macro_adj += delta
-            macro_notes.append(f"{ev.kind.replace('_', ' ')} {ev.bps} bps")
-        macro_adj = float(np.clip(macro_adj, -self.cfg.max_macro_adjustment, self.cfg.max_macro_adjustment))
+        debate_raw, macro_raw, macro_notes = self.raw_adjustments(pack, verified)
+        cap_d, cap_m = self.cfg.max_debate_adjustment, self.cfg.max_macro_adjustment
+        debate_adj = float(np.clip(debate_raw - debate_center, -cap_d, cap_d))
+        macro_adj = float(np.clip(macro_raw - macro_center, -cap_m, cap_m))
 
         p = float(np.clip(base + debate_adj + macro_adj, self.cfg.prob_floor, self.cfg.prob_ceiling))
+        relative = " relative to the other stocks covered" if debate_center else ""
         adjustments = [
-            (f"Quant base rate: momentum, trend and reversal, shrunk toward 50% (k={calibration.k:.2f})", base - 0.5),
-            ("Debate: verified news, filing and fundamental claims (capped at ±5 pts)", debate_adj),
+            (f"Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k={calibration.k:.2f})", base - 0.5),
+            (f"Debate: verified news, filing and fundamental claims{relative} (capped at ±5 pts)", debate_adj),
         ]
         if macro_notes:
-            adjustments.append((f"Macro: verified {', '.join(macro_notes)} x {pack.sector} sensitivity (capped at ±6 pts)", macro_adj))
+            rel_m = ", relative to the market" if macro_center else ""
+            adjustments.append(
+                (f"Macro: verified {', '.join(macro_notes)} x {pack.sector} sensitivity{rel_m} (capped at ±6 pts)", macro_adj)
+            )
 
         bulls = sorted((c for c in verified if c.stance == "bull"), key=lambda c: c.strength, reverse=True)
         bears = sorted((c for c in verified if c.stance == "bear"), key=lambda c: c.strength, reverse=True)

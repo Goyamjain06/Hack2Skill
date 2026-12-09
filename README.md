@@ -41,7 +41,7 @@ Judges can **add any item to the feed and re-run the whole analysis live**. The 
 |---|---|---|---|
 | 01 | Researches | Live prices, fundamentals, Google News, NSE filings and RBI releases are split into passages with stable IDs (`NEWS-INFY-3fa2c1d0#p1`) | `research_desk/data/`, `agents/researcher.py` |
 | 02 | Debates | Bull, Bear and Skeptic agents. With Gemini, a rebuttal round where each side attacks the other's claims. The Judge weighs only verified claims | `agents/debate.py`, `agents/judge.py` |
-| 03 | Commits to a forecast | `p = quant base rate + capped debate adjustment + capped macro adjustment`, clipped to 30–70%. The quant signal's shrinkage is chosen by a walk-forward backtest and scored with the **Brier score** against a coin flip | `forecasting.py`, `agents/judge.py` |
+| 03 | Commits to a forecast | `p = quant base rate + capped debate adjustment + capped macro adjustment`, clipped to 30–70%. Because the target is *relative* to the index, the quant trend signal is measured against the index, and evidence and macro adjustments are centred across the stocks covered: upbeat coverage of every large cap, or a hike that hits the whole market, doesn't tilt any single call. The quant signal's shrinkage is chosen by a walk-forward backtest and scored with the **Brier score** against a coin flip | `forecasting.py`, `agents/judge.py` |
 | 04 | Cites everything | The Citation Verifier rejects a claim if it has no citation, cites a passage that doesn't exist, cites a held-out source, uses a number missing from the passage, or barely overlaps with the passage. Rejected claims are shown with the reason | `agents/citations.py` |
 | 05 | Rejects manipulation | Prompt-injection quarantine (explicit and paraphrased English/Hindi instructions, HTML comments, zero-width characters, base64 payloads, plus a Gemini second-opinion classifier on live-added items), rumour and hype filters, near-duplicate coordination detection, source credibility tiers, and a **verify-first rule**: allegations like fraud or raids need an exchange filing or independent credible confirmation | `agents/guard.py` |
 | 06 | Manages risk | Size = edge ÷ volatility. Max 15% per stock, max 35% per sector, at least 10% cash. Stress tests: 10% market crash, +50 bps RBI hike, 30% single-stock blow-up, worst 20-day replay. Exposure is scaled down until every stress loss fits a 10% budget. Paper stop-losses | `agents/risk.py` |
@@ -106,7 +106,7 @@ python scripts/run_desk.py                          # live data
 python scripts/run_desk.py --shock rate_hike --shock fraud:INFY.NS --shock poison:TCS.NS
 ```
 
-Tests (52 tests: guard, citations, Market Shock cases, risk, guardrails, calibration, live-data path with mocked providers, Gemini path with a fake LLM). They run offline, with no network and no API key:
+Tests (55 tests: guard, citations, Market Shock cases, risk, guardrails, calibration, live-data path with mocked providers, Gemini path with a fake LLM). They run offline, with no network and no API key:
 
 ```bash
 pip install -r requirements-dev.txt
@@ -138,7 +138,7 @@ tests/                      pytest suite (offline); CI in .github/workflows/test
 
 ## Limitations (stated honestly)
 
-- Four-week relative returns are noisy. The desk's own backtest shows how weak the quant signal is, which is why probabilities stay between 30% and 70%.
+- Four-week relative returns are noisy. On live data the desk's own walk-forward backtest puts the quant signal at roughly coin-flip skill (the app shows the exact Brier score). That is expected for this horizon. It is why the signal is heavily shrunk, probabilities stay between 30% and 70%, and verified news, filings and macro events carry the rest.
 - Sector rate sensitivities and stress shocks are **documented assumptions** (`config.py`), not fitted models.
 - News coverage depends on free RSS feeds. NSE often blocks requests from cloud hosts.
 - Historical Sharpe ratio and drawdown are in-sample replays of today's weights, not predictions.

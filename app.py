@@ -498,8 +498,8 @@ with tab_cal:
         "average squared gap between the forecast probability and what happened (lower is better; always saying 50% scores 0.250)."
     )
     k = st.columns(4)
-    k[0].metric("Brier score (out-of-sample)", f"{cal.brier_model:.3f}")
-    k[1].metric("Coin-flip Brier", f"{cal.brier_coinflip:.3f}")
+    k[0].metric("Brier score (out-of-sample)", f"{cal.brier_model:.4f}")
+    k[1].metric("Coin-flip Brier", f"{cal.brier_coinflip:.4f}")
     k[2].metric("Skill vs coin flip", f"{cal.skill * 100:+.1f}%")
     k[3].metric("Shrinkage k", f"{cal.k:.2f}", help="0 = always 50%; 1 = raw signal")
     st.caption(f"{cal.note} Train samples: {cal.n_train}, test samples: {cal.n_test}, directional hit rate: {cal.hit_rate:.0%}.")

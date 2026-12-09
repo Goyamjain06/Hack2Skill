@@ -1,0 +1,2118 @@
+{
+  "meta": {
+    "data_mode": "live",
+    "sources": [
+      "Yahoo Finance via yfinance \u2014 NSE daily prices, NIFTY 50 index, company fundamentals, ticker news",
+      "Google News RSS (India edition) \u2014 company headlines",
+      "NSE corporate announcements API \u2014 exchange filings (best effort)",
+      "Reserve Bank of India press-release RSS \u2014 policy/macro events"
+    ],
+    "engine": "rule-based",
+    "calibration": "Out-of-sample Brier score 0.2513 versus 0.2500 for a coin flip (skill -0.5%) over 252 historical 4-week forecasts; shrinkage factor 0.25."
+  },
+  "forecasts": [
+    {
+      "ticker": "RELIANCE.NS",
+      "name": "Reliance Industries",
+      "sector": "Energy",
+      "p_outperform": 0.4978,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.4811,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          -0.0189
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          0.0184
+        ],
+        [
+          "Macro: verified rate hike 50 bps x Energy sensitivity, relative to the market (capped at \u00b16 pts)",
+          -0.0017
+        ]
+      ],
+      "thesis": "Strongest bull point: Positive report from Moneycontrol.com: \"Reliance Industries stock rating: Goldman eyes 32% rally as O2C, Jio earnings growth offset retail...\" Strongest bear point: RELIANCE lagged the NIFTY 50 over 3 months (+0.22% vs +8.64%). Weighing 9 verified claims (5 bull, 3 bear) and discarding 0 that failed citation checks, the judge estimates a 50% chance that Reliance Industries beats the NIFTY 50 over the next 20 trading days, so the desk leans toward underperforming.",
+      "invalidation": [
+        "A close below the 200-day average (INR 1315.72) would break the uptrend.",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "RELIANCE earnings grew +40.70% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-RELIANCE-004907d2#p7"
+          ],
+          "strength": 0.5,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-RELIANCE-004907d2#p7."
+        },
+        {
+          "text": "RELIANCE revenue growth is +29.80% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-RELIANCE-004907d2#p6"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-RELIANCE-004907d2#p6."
+        },
+        {
+          "text": "Positive report from Moneycontrol.com: \"Reliance Industries stock rating: Goldman eyes 32% rally as O2C, Jio earnings growth offset retail...\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-RELIANCE-47c2917f#p1"
+          ],
+          "strength": 0.62,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-RELIANCE-47c2917f#p1."
+        },
+        {
+          "text": "Positive report from LinkedIn: \"Reliance Industries share price can rise 32% led by O2C, Jio, Goldman Sachs projects - CNBC TV18\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-RELIANCE-65113873#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-RELIANCE-65113873#p1."
+        },
+        {
+          "text": "Positive report from CNBC TV18: \"Reliance Industries share price can rise 32% led by O2C, Jio, Goldman Sachs projects\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-RELIANCE-342ff0b7#p1"
+          ],
+          "strength": 0.62,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-RELIANCE-342ff0b7#p1."
+        },
+        {
+          "text": "RELIANCE lagged the NIFTY 50 over 3 months (+0.22% vs +8.64%).",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-RELIANCE-16bbe8d2#p3"
+          ],
+          "strength": 0.5527306296872314,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-RELIANCE-16bbe8d2#p3."
+        },
+        {
+          "text": "RELIANCE lagged the NIFTY 50 over 6 months (+4.88% vs +12.28%).",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-RELIANCE-16bbe8d2#p4"
+          ],
+          "strength": 0.5222261787972569,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-RELIANCE-16bbe8d2#p4."
+        },
+        {
+          "text": "Verified policy-rate move hurts rate-sensitive Energy stocks like RELIANCE: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [],
+      "last_price": 1324.9000244140625,
+      "engine": "rule-based",
+      "direction": "Underperform",
+      "confidence": "Low (close to a coin flip)",
+      "headline": "50% probability that Reliance Industries beats the NIFTY 50 over the next 20 trading days"
+    },
+    {
+      "ticker": "TCS.NS",
+      "name": "Tata Consultancy Services",
+      "sector": "IT",
+      "p_outperform": 0.5447,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.5238,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          0.0238
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          0.0046
+        ],
+        [
+          "Macro: verified rate hike 50 bps x IT sensitivity, relative to the market (capped at \u00b16 pts)",
+          0.0163
+        ]
+      ],
+      "thesis": "Strongest bull point: TCS outperformed the NIFTY 50 over 6 months (+26.53% vs +12.28%). Strongest bear point: TCS annualised volatility is 31.32%, so short-term swings can easily overwhelm any edge. Weighing 10 verified claims (8 bull, 1 bear) and discarding 0 that failed citation checks, the judge estimates a 54% chance that Tata Consultancy Services beats the NIFTY 50 over the next 20 trading days, so the desk leans toward outperforming. 1 unverified or hostile item(s) were kept out of this decision.",
+      "invalidation": [
+        "A close below the 200-day average (INR 2328.46) would break the uptrend.",
+        "A fall to INR 2477.56 triggers the paper stop-loss (8%).",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "TCS outperformed the NIFTY 50 over 3 months (+17.51% vs +8.64%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-TCS-cf14a884#p3"
+          ],
+          "strength": 0.5658394829925348,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-TCS-cf14a884#p3."
+        },
+        {
+          "text": "TCS outperformed the NIFTY 50 over 6 months (+26.53% vs +12.28%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-TCS-cf14a884#p4"
+          ],
+          "strength": 0.7273818672508641,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-TCS-cf14a884#p4."
+        },
+        {
+          "text": "TCS trades +15.66% versus its 200-day average, i.e. above its long-term trend line.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-TCS-cf14a884#p5"
+          ],
+          "strength": 0.4,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-TCS-cf14a884#p5."
+        },
+        {
+          "text": "TCS return on equity is +45.57%, a sign of efficient use of shareholder capital.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-TCS-08a65f46#p4"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-TCS-08a65f46#p4."
+        },
+        {
+          "text": "TCS earnings grew +15.00% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-TCS-08a65f46#p7"
+          ],
+          "strength": 0.5,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-TCS-08a65f46#p7."
+        },
+        {
+          "text": "TCS revenue growth is +11.20% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-TCS-08a65f46#p6"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-TCS-08a65f46#p6."
+        },
+        {
+          "text": "Positive report from Simply Wall St.: \"Can Best Buy (BBY) Stay Reasonable On Future Cash Flow?\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-TCS-3c955b39#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-TCS-3c955b39#p1."
+        },
+        {
+          "text": "Verified policy-rate move helps rate-sensitive IT stocks like TCS: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "TCS annualised volatility is 31.32%, so short-term swings can easily overwhelm any edge.",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-TCS-cf14a884#p6"
+          ],
+          "strength": 0.3,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-TCS-cf14a884#p6."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [
+        "NEWS-TCS-981acd2d"
+      ],
+      "last_price": 2693.0,
+      "engine": "rule-based",
+      "direction": "Outperform",
+      "confidence": "Low (close to a coin flip)",
+      "headline": "54% probability that Tata Consultancy Services beats the NIFTY 50 over the next 20 trading days"
+    },
+    {
+      "ticker": "INFY.NS",
+      "name": "Infosys",
+      "sector": "IT",
+      "p_outperform": 0.5129,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.5106,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          0.0106
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          -0.014
+        ],
+        [
+          "Macro: verified rate hike 50 bps x IT sensitivity, relative to the market (capped at \u00b16 pts)",
+          0.0163
+        ]
+      ],
+      "thesis": "Strongest bull point: Positive report from Kotak Neo: \"Infosys Share Price Gains Nearly 7% in Three Sessions as IT Stocks Rally Ahead of US Fed Decision\" Strongest bear point: Negative report from MT Newswires: \"Asian Equities Traded in the US as American Depositary Receipts Edge Lower in Tuesday Trading\" Weighing 11 verified claims (6 bull, 4 bear) and discarding 0 that failed citation checks, the judge estimates a 51% chance that Infosys beats the NIFTY 50 over the next 20 trading days, so the desk leans toward outperforming. 1 unverified or hostile item(s) were kept out of this decision.",
+      "invalidation": [
+        "A close below the 200-day average (INR 1126.23) would break the uptrend.",
+        "A fall to INR 1152.58 triggers the paper stop-loss (8%).",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "INFY outperformed the NIFTY 50 over 3 months (+13.41% vs +8.64%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-INFY-54d679f6#p3"
+          ],
+          "strength": 0.4428969694196922,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-INFY-54d679f6#p3."
+        },
+        {
+          "text": "INFY trades +11.24% versus its 200-day average, i.e. above its long-term trend line.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-INFY-54d679f6#p5"
+          ],
+          "strength": 0.4,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-INFY-54d679f6#p5."
+        },
+        {
+          "text": "INFY return on equity is +29.95%, a sign of efficient use of shareholder capital.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-INFY-644a3270#p4"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-INFY-644a3270#p4."
+        },
+        {
+          "text": "Positive report from Kotak Neo: \"Infosys Share Price Gains Nearly 7% in Three Sessions as IT Stocks Rally Ahead of US Fed Decision\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-INFY-3cf124c8#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-INFY-3cf124c8#p1."
+        },
+        {
+          "text": "Positive report from India Infoline: \"Infosys Share Price: IT major gains 2%, Reasons Explained\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-INFY-7e5153bf#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-INFY-7e5153bf#p1."
+        },
+        {
+          "text": "Verified policy-rate move helps rate-sensitive IT stocks like INFY: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "INFY lagged the NIFTY 50 over 6 months (+10.24% vs +12.28%).",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-INFY-54d679f6#p4"
+          ],
+          "strength": 0.3612610910790814,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-INFY-54d679f6#p4."
+        },
+        {
+          "text": "Negative report from MT Newswires: \"Asian Equities Traded in the US as American Depositary Receipts Edge Lower in Tuesday Trading\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-INFY-889fe9c6#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-INFY-889fe9c6#p1."
+        },
+        {
+          "text": "Negative report from Univest: \"Infosys Share Price News: Today\u2019s Decline and Fundamentals\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-INFY-532a5769#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-INFY-532a5769#p1."
+        },
+        {
+          "text": "INFY annualised volatility is 32.39%, so short-term swings can easily overwhelm any edge.",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-INFY-54d679f6#p6"
+          ],
+          "strength": 0.3,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-INFY-54d679f6#p6."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [
+        "NEWS-INFY-c74ec43f"
+      ],
+      "last_price": 1252.800048828125,
+      "engine": "rule-based",
+      "direction": "Outperform",
+      "confidence": "Low (close to a coin flip)",
+      "headline": "51% probability that Infosys beats the NIFTY 50 over the next 20 trading days"
+    },
+    {
+      "ticker": "HDFCBANK.NS",
+      "name": "HDFC Bank",
+      "sector": "Financials",
+      "p_outperform": 0.5266,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.5134,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          0.0134
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          0.0169
+        ],
+        [
+          "Macro: verified rate hike 50 bps x Financials sensitivity, relative to the market (capped at \u00b16 pts)",
+          -0.0037
+        ]
+      ],
+      "thesis": "Strongest bull point: HDFCBANK outperformed the NIFTY 50 over 3 months (+21.68% vs +8.64%). Strongest bear point: Verified policy-rate move hurts rate-sensitive Financials stocks like HDFCBANK: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\" Weighing 12 verified claims (8 bull, 2 bear) and discarding 0 that failed citation checks, the judge estimates a 53% chance that HDFC Bank beats the NIFTY 50 over the next 20 trading days, so the desk leans toward outperforming. 1 unverified or hostile item(s) were kept out of this decision.",
+      "invalidation": [
+        "A close below the 200-day average (INR 769.84) would break the uptrend.",
+        "A fall to INR 797.18 triggers the paper stop-loss (8%).",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "HDFCBANK outperformed the NIFTY 50 over 3 months (+21.68% vs +8.64%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-HDFCBANK-0bd1ab29#p3"
+          ],
+          "strength": 0.6911589416373625,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-HDFCBANK-0bd1ab29#p3."
+        },
+        {
+          "text": "HDFCBANK outperformed the NIFTY 50 over 6 months (+19.25% vs +12.28%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-HDFCBANK-0bd1ab29#p4"
+          ],
+          "strength": 0.5089547944752668,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-HDFCBANK-0bd1ab29#p4."
+        },
+        {
+          "text": "HDFCBANK trades +12.56% versus its 200-day average, i.e. above its long-term trend line.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-HDFCBANK-0bd1ab29#p5"
+          ],
+          "strength": 0.4,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-HDFCBANK-0bd1ab29#p5."
+        },
+        {
+          "text": "HDFCBANK earnings grew +21.30% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-HDFCBANK-0bc7970c#p6"
+          ],
+          "strength": 0.5,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-HDFCBANK-0bc7970c#p6."
+        },
+        {
+          "text": "HDFCBANK revenue growth is +80.80% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-HDFCBANK-0bc7970c#p5"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-HDFCBANK-0bc7970c#p5."
+        },
+        {
+          "text": "Positive report from Insider Monkey: \"HDFC Bank Limited (HDB) Faces Margin and Leadership Challenges: Can India\u2019s Banking Giant Regain Investor Confidence?\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-HDFCBANK-7a0ee481#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-HDFCBANK-7a0ee481#p1."
+        },
+        {
+          "text": "Positive report from BusinessLine: \"What\u2019s behind the pause in HDFC Bank\u2019s share price rally?\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-HDFCBANK-7eefb556#p1"
+          ],
+          "strength": 0.62,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-HDFCBANK-7eefb556#p1."
+        },
+        {
+          "text": "Positive report from India Infoline: \"HDFC Bank Share Price Rises 2.46% to \u20b9817.75, Hits 3-Month High: 5 Factors Driving the Rally\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-HDFCBANK-d6e653ee#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-HDFCBANK-d6e653ee#p1."
+        },
+        {
+          "text": "Verified policy-rate move hurts rate-sensitive Financials stocks like HDFCBANK: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "HDFCBANK beta to the NIFTY 50 over 1 year is 1.27: it amplifies market moves, so a market-wide fall would hit it harder.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "PRICE-HDFCBANK-0bd1ab29#p7"
+          ],
+          "strength": 0.2,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-HDFCBANK-0bd1ab29#p7."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        },
+        {
+          "text": "HDFCBANK 1-month return was +9.93% versus +3.73% for the NIFTY 50; a short-term move this large often partly reverses.",
+          "stance": "bear",
+          "agent": "Skeptic",
+          "citations": [
+            "PRICE-HDFCBANK-0bd1ab29#p2"
+          ],
+          "strength": 0.25,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-HDFCBANK-0bd1ab29#p2."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [
+        "NEWS-HDFCBANK-d6014f91"
+      ],
+      "last_price": 866.5,
+      "engine": "rule-based",
+      "direction": "Outperform",
+      "confidence": "Low (close to a coin flip)",
+      "headline": "53% probability that HDFC Bank beats the NIFTY 50 over the next 20 trading days"
+    },
+    {
+      "ticker": "ICICIBANK.NS",
+      "name": "ICICI Bank",
+      "sector": "Financials",
+      "p_outperform": 0.5348,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.5402,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          0.0402
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          -0.0017
+        ],
+        [
+          "Macro: verified rate hike 50 bps x Financials sensitivity, relative to the market (capped at \u00b16 pts)",
+          -0.0037
+        ]
+      ],
+      "thesis": "Strongest bull point: ICICIBANK outperformed the NIFTY 50 over 6 months (+34.33% vs +12.28%). Strongest bear point: Negative report from MT Newswires: \"Asian Equities Traded in the US as American Depositary Receipts Edge Lower in Tuesday Trading\" Weighing 10 verified claims (7 bull, 2 bear) and discarding 0 that failed citation checks, the judge estimates a 53% chance that ICICI Bank beats the NIFTY 50 over the next 20 trading days, so the desk leans toward outperforming.",
+      "invalidation": [
+        "A close below the 200-day average (INR 1374.52) would break the uptrend.",
+        "A fall to INR 1532.08 triggers the paper stop-loss (8%).",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "ICICIBANK outperformed the NIFTY 50 over 3 months (+17.01% vs +8.64%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-ICICIBANK-ceca6f9a#p3"
+          ],
+          "strength": 0.551017436723245,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-ICICIBANK-ceca6f9a#p3."
+        },
+        {
+          "text": "ICICIBANK outperformed the NIFTY 50 over 6 months (+34.33% vs +12.28%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-ICICIBANK-ceca6f9a#p4"
+          ],
+          "strength": 0.8,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-ICICIBANK-ceca6f9a#p4."
+        },
+        {
+          "text": "ICICIBANK trades +21.16% versus its 200-day average, i.e. above its long-term trend line.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-ICICIBANK-ceca6f9a#p5"
+          ],
+          "strength": 0.4,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-ICICIBANK-ceca6f9a#p5."
+        },
+        {
+          "text": "ICICIBANK return on equity is +16.49%, a sign of efficient use of shareholder capital.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-ICICIBANK-9b9704c9#p4"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-ICICIBANK-9b9704c9#p4."
+        },
+        {
+          "text": "ICICIBANK earnings grew +22.10% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-ICICIBANK-9b9704c9#p6"
+          ],
+          "strength": 0.5,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-ICICIBANK-9b9704c9#p6."
+        },
+        {
+          "text": "ICICIBANK revenue growth is +15.80% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-ICICIBANK-9b9704c9#p5"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-ICICIBANK-9b9704c9#p5."
+        },
+        {
+          "text": "Positive report from Business Standard: \"ICICI Bank rallies 4%, hits all-time high; market cap nears \u20b912 trillion\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-ICICIBANK-d15d83d9#p1"
+          ],
+          "strength": 0.62,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-ICICIBANK-d15d83d9#p1."
+        },
+        {
+          "text": "Negative report from MT Newswires: \"Asian Equities Traded in the US as American Depositary Receipts Edge Lower in Tuesday Trading\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-ICICIBANK-889fe9c6#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-ICICIBANK-889fe9c6#p1."
+        },
+        {
+          "text": "Verified policy-rate move hurts rate-sensitive Financials stocks like ICICIBANK: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [],
+      "last_price": 1665.300048828125,
+      "engine": "rule-based",
+      "direction": "Outperform",
+      "confidence": "Low (close to a coin flip)",
+      "headline": "53% probability that ICICI Bank beats the NIFTY 50 over the next 20 trading days"
+    },
+    {
+      "ticker": "SBIN.NS",
+      "name": "State Bank of India",
+      "sector": "Financials",
+      "p_outperform": 0.4977,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.5064,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          0.0064
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          -0.005
+        ],
+        [
+          "Macro: verified rate hike 50 bps x Financials sensitivity, relative to the market (capped at \u00b16 pts)",
+          -0.0037
+        ]
+      ],
+      "thesis": "Strongest bull point: Positive report from Simply Wall St.: \"3 Indian Bank Stocks Facing The Real Test Of Higher For Longer Rates\" Strongest bear point: Negative report from Kotak Neo: \"PNB, SBI Share Prices Under Pressure as PSU Bank Stocks Extend Losses Ahead of RBI Monetary Policy Decision\" Weighing 10 verified claims (6 bull, 3 bear) and discarding 0 that failed citation checks, the judge estimates a 50% chance that State Bank of India beats the NIFTY 50 over the next 20 trading days, so the desk leans toward underperforming.",
+      "invalidation": [
+        "A close below the 200-day average (INR 1037.22) would break the uptrend.",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "SBIN outperformed the NIFTY 50 over 3 months (+11.46% vs +8.64%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-SBIN-7f36cbc2#p3"
+          ],
+          "strength": 0.3843554191896727,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-SBIN-7f36cbc2#p3."
+        },
+        {
+          "text": "SBIN outperformed the NIFTY 50 over 6 months (+15.33% vs +12.28%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-SBIN-7f36cbc2#p4"
+          ],
+          "strength": 0.39144243477595303,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-SBIN-7f36cbc2#p4."
+        },
+        {
+          "text": "SBIN trades +9.19% versus its 200-day average, i.e. above its long-term trend line.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-SBIN-7f36cbc2#p5"
+          ],
+          "strength": 0.4,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-SBIN-7f36cbc2#p5."
+        },
+        {
+          "text": "SBIN earnings grew +20.40% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-SBIN-7d18a751#p6"
+          ],
+          "strength": 0.5,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-SBIN-7d18a751#p6."
+        },
+        {
+          "text": "Positive report from Simply Wall St.: \"3 Indian Bank Stocks Facing The Real Test Of Higher For Longer Rates\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-SBIN-f43f13e8#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-SBIN-f43f13e8#p1."
+        },
+        {
+          "text": "Positive report from Oilprice.com: \"India\u2019s Central Bank Rolls Back Special Dollar Support for Oil Refiners\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-SBIN-6c783460#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-SBIN-6c783460#p1."
+        },
+        {
+          "text": "Negative report from Kotak Neo: \"PNB, SBI Share Prices Under Pressure as PSU Bank Stocks Extend Losses Ahead of RBI Monetary Policy Decision\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-SBIN-a487e438#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-SBIN-a487e438#p1."
+        },
+        {
+          "text": "Verified policy-rate move hurts rate-sensitive Financials stocks like SBIN: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        },
+        {
+          "text": "SBIN 1-month return was +11.19% versus +3.73% for the NIFTY 50; a short-term move this large often partly reverses.",
+          "stance": "bear",
+          "agent": "Skeptic",
+          "citations": [
+            "PRICE-SBIN-7f36cbc2#p2"
+          ],
+          "strength": 0.25,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-SBIN-7f36cbc2#p2."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [],
+      "last_price": 1132.5,
+      "engine": "rule-based",
+      "direction": "Underperform",
+      "confidence": "Low (close to a coin flip)",
+      "headline": "50% probability that State Bank of India beats the NIFTY 50 over the next 20 trading days"
+    },
+    {
+      "ticker": "BHARTIARTL.NS",
+      "name": "Bharti Airtel",
+      "sector": "Telecom",
+      "p_outperform": 0.4996,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.5005,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          0.0005
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          0.0028
+        ],
+        [
+          "Macro: verified rate hike 50 bps x Telecom sensitivity, relative to the market (capped at \u00b16 pts)",
+          -0.0037
+        ]
+      ],
+      "thesis": "Strongest bull point: Positive report from Univest: \"Bharti Airtel Share Price Rise Leaves Focus on Fundamentals\" Strongest bear point: Negative report from Barrons.com: \"The Indian Stock Market Is Suddenly Hot Again. Money Could Keep Pouring In.\" Weighing 15 verified claims (10 bull, 4 bear) and discarding 0 that failed citation checks, the judge estimates a 50% chance that Bharti Airtel beats the NIFTY 50 over the next 20 trading days, so the desk leans toward underperforming.",
+      "invalidation": [
+        "A close below the 200-day average (INR 1887.71) would break the uptrend.",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "BHARTIARTL outperformed the NIFTY 50 over 3 months (+10.38% vs +8.64%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-BHARTIARTL-e7c39017#p3"
+          ],
+          "strength": 0.3519384167429744,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-BHARTIARTL-e7c39017#p3."
+        },
+        {
+          "text": "BHARTIARTL outperformed the NIFTY 50 over 6 months (+13.41% vs +12.28%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-BHARTIARTL-e7c39017#p4"
+          ],
+          "strength": 0.33378349529830426,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-BHARTIARTL-e7c39017#p4."
+        },
+        {
+          "text": "BHARTIARTL trades +7.59% versus its 200-day average, i.e. above its long-term trend line.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-BHARTIARTL-e7c39017#p5"
+          ],
+          "strength": 0.4,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-BHARTIARTL-e7c39017#p5."
+        },
+        {
+          "text": "BHARTIARTL return on equity is +21.39%, a sign of efficient use of shareholder capital.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-BHARTIARTL-6e273f2c#p4"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-BHARTIARTL-6e273f2c#p4."
+        },
+        {
+          "text": "BHARTIARTL earnings grew +26.00% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-BHARTIARTL-6e273f2c#p7"
+          ],
+          "strength": 0.5,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-BHARTIARTL-6e273f2c#p7."
+        },
+        {
+          "text": "BHARTIARTL revenue growth is +16.70% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-BHARTIARTL-6e273f2c#p6"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-BHARTIARTL-6e273f2c#p6."
+        },
+        {
+          "text": "Positive report from Univest: \"Bharti Airtel Share Price Rise Leaves Focus on Fundamentals\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-BHARTIARTL-13d275ce#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-BHARTIARTL-13d275ce#p1."
+        },
+        {
+          "text": "Positive report from TradingView: \"Weekly Recap: ARPU and share gains and Amazon Leo partnership talks\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-BHARTIARTL-7f58766b#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-BHARTIARTL-7f58766b#p1."
+        },
+        {
+          "text": "Positive report from tennews.in: \"Bharti Airtel Share Price: Telecom Industry Trends and Growth Prospects\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-BHARTIARTL-4762aa9f#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-BHARTIARTL-4762aa9f#p1."
+        },
+        {
+          "text": "BHARTIARTL trailing P/E is 40.40, a rich valuation that leaves little room for disappointment.",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "FUNDAMENTAL-BHARTIARTL-6e273f2c#p1"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-BHARTIARTL-6e273f2c#p1."
+        },
+        {
+          "text": "BHARTIARTL debt/equity is 100.0, a heavily leveraged balance sheet.",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "FUNDAMENTAL-BHARTIARTL-6e273f2c#p5"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-BHARTIARTL-6e273f2c#p5."
+        },
+        {
+          "text": "Negative report from Barrons.com: \"The Indian Stock Market Is Suddenly Hot Again. Money Could Keep Pouring In.\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-BHARTIARTL-57158980#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-BHARTIARTL-57158980#p1."
+        },
+        {
+          "text": "Verified policy-rate move hurts rate-sensitive Telecom stocks like BHARTIARTL: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        },
+        {
+          "text": "BHARTIARTL 1-month return was -3.62% versus +3.73% for the NIFTY 50; a short-term move this large often partly reverses.",
+          "stance": "bull",
+          "agent": "Skeptic",
+          "citations": [
+            "PRICE-BHARTIARTL-e7c39017#p2"
+          ],
+          "strength": 0.25,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-BHARTIARTL-e7c39017#p2."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [],
+      "last_price": 2030.9000244140625,
+      "engine": "rule-based",
+      "direction": "Underperform",
+      "confidence": "Low (close to a coin flip)",
+      "headline": "50% probability that Bharti Airtel beats the NIFTY 50 over the next 20 trading days"
+    },
+    {
+      "ticker": "ITC.NS",
+      "name": "ITC",
+      "sector": "FMCG",
+      "p_outperform": 0.4823,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.4741,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          -0.0259
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          0.0079
+        ],
+        [
+          "Macro: verified rate hike 50 bps x FMCG sensitivity, relative to the market (capped at \u00b16 pts)",
+          0.0003
+        ]
+      ],
+      "thesis": "Strongest bull point: Positive report from Moneycontrol.com: \"ITC Hotels shares surge 6.5% after Rs 2,367-crore block deal; BAT likely exits, ITC gains\" Strongest bear point: ITC earnings growth is -18.80% year on year, i.e. profits are shrinking. Weighing 10 verified claims (6 bull, 3 bear) and discarding 0 that failed citation checks, the judge estimates a 48% chance that ITC beats the NIFTY 50 over the next 20 trading days, so the desk leans toward underperforming.",
+      "invalidation": [
+        "A close below the 200-day average (INR 285.25) would break the uptrend.",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "ITC outperformed the NIFTY 50 over 3 months (+13.78% vs +8.64%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-ITC-f8d783e8#p3"
+          ],
+          "strength": 0.4541680405715666,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-ITC-f8d783e8#p3."
+        },
+        {
+          "text": "ITC trades +5.35% versus its 200-day average, i.e. above its long-term trend line.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-ITC-f8d783e8#p5"
+          ],
+          "strength": 0.4,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-ITC-f8d783e8#p5."
+        },
+        {
+          "text": "ITC return on equity is +26.79%, a sign of efficient use of shareholder capital.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-ITC-70a12512#p4"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-ITC-70a12512#p4."
+        },
+        {
+          "text": "Positive report from Moneycontrol.com: \"ITC Hotels shares surge 6.5% after Rs 2,367-crore block deal; BAT likely exits, ITC gains\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-ITC-6b66519f#p1"
+          ],
+          "strength": 0.62,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-ITC-6b66519f#p1."
+        },
+        {
+          "text": "Positive report from Business Standard: \"ITC share price tops \u20b9300-mark after 6-month gap; jumps 19% from Oct low\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-ITC-9580f4db#p1"
+          ],
+          "strength": 0.62,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-ITC-9580f4db#p1."
+        },
+        {
+          "text": "Positive report from NDTV Profit: \"Cigarette Stock Jumps: ITC Rallies 4%, Up 11% In November; Here's Why\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-ITC-8badd343#p1"
+          ],
+          "strength": 0.62,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-ITC-8badd343#p1."
+        },
+        {
+          "text": "ITC lagged the NIFTY 50 over 6 months (+7.53% vs +12.28%).",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-ITC-f8d783e8#p4"
+          ],
+          "strength": 0.44253019639489216,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-ITC-f8d783e8#p4."
+        },
+        {
+          "text": "ITC earnings growth is -18.80% year on year, i.e. profits are shrinking.",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "FUNDAMENTAL-ITC-70a12512#p7"
+          ],
+          "strength": 0.5,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-ITC-70a12512#p7."
+        },
+        {
+          "text": "Verified policy-rate move hurts rate-sensitive FMCG stocks like ITC: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [],
+      "last_price": 300.5,
+      "engine": "rule-based",
+      "direction": "Underperform",
+      "confidence": "Low (close to a coin flip)",
+      "headline": "48% probability that ITC beats the NIFTY 50 over the next 20 trading days"
+    },
+    {
+      "ticker": "HINDUNILVR.NS",
+      "name": "Hindustan Unilever",
+      "sector": "FMCG",
+      "p_outperform": 0.4636,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.4634,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          -0.0366
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          -0.0001
+        ],
+        [
+          "Macro: verified rate hike 50 bps x FMCG sensitivity, relative to the market (capped at \u00b16 pts)",
+          0.0003
+        ]
+      ],
+      "thesis": "Strongest bull point: Positive report from Investing.com: \"Hindustan Unilever Q2 profit rises 6% on strong demand offsets rising costs\" Strongest bear point: Verified policy-rate move hurts rate-sensitive FMCG stocks like HINDUNILVR: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\" Weighing 12 verified claims (6 bull, 5 bear) and discarding 0 that failed citation checks, the judge estimates a 46% chance that Hindustan Unilever beats the NIFTY 50 over the next 20 trading days, so the desk leans toward underperforming. 1 unverified or hostile item(s) were kept out of this decision.",
+      "invalidation": [
+        "A close below the 200-day average (INR 2074.99) would break the uptrend.",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "HINDUNILVR outperformed the NIFTY 50 over 3 months (+14.26% vs +8.64%).",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-HINDUNILVR-e4cc45d3#p3"
+          ],
+          "strength": 0.46845255846215256,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-HINDUNILVR-e4cc45d3#p3."
+        },
+        {
+          "text": "HINDUNILVR trades +7.64% versus its 200-day average, i.e. above its long-term trend line.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-HINDUNILVR-e4cc45d3#p5"
+          ],
+          "strength": 0.4,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-HINDUNILVR-e4cc45d3#p5."
+        },
+        {
+          "text": "HINDUNILVR return on equity is +21.56%, a sign of efficient use of shareholder capital.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-HINDUNILVR-6516f24e#p4"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-HINDUNILVR-6516f24e#p4."
+        },
+        {
+          "text": "HINDUNILVR revenue growth is +12.20% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-HINDUNILVR-6516f24e#p6"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-HINDUNILVR-6516f24e#p6."
+        },
+        {
+          "text": "Positive report from Simply Wall St.: \"3 Indian Consumer Staples Stocks With Pricing Power When Inflation Stays High\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-HINDUNILVR-6ff04171#p1"
+          ],
+          "strength": 0.41,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-HINDUNILVR-6ff04171#p1."
+        },
+        {
+          "text": "Positive report from Investing.com: \"Hindustan Unilever Q2 profit rises 6% on strong demand offsets rising costs\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-HINDUNILVR-65f739dd#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-HINDUNILVR-65f739dd#p1."
+        },
+        {
+          "text": "HINDUNILVR lagged the NIFTY 50 over 6 months (+7.94% vs +12.28%).",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-HINDUNILVR-e4cc45d3#p4"
+          ],
+          "strength": 0.4302015391945621,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-HINDUNILVR-e4cc45d3#p4."
+        },
+        {
+          "text": "HINDUNILVR trailing P/E is 49.04, a rich valuation that leaves little room for disappointment.",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "FUNDAMENTAL-HINDUNILVR-6516f24e#p1"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-HINDUNILVR-6516f24e#p1."
+        },
+        {
+          "text": "Verified policy-rate move hurts rate-sensitive FMCG stocks like HINDUNILVR: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "HINDUNILVR 14-day RSI is 71.3: overbought, so part of the good news may already be priced in.",
+          "stance": "bear",
+          "agent": "Skeptic",
+          "citations": [
+            "PRICE-HINDUNILVR-e4cc45d3#p8"
+          ],
+          "strength": 0.3,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-HINDUNILVR-e4cc45d3#p8."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        },
+        {
+          "text": "HINDUNILVR 1-month return was +12.83% versus +3.73% for the NIFTY 50; a short-term move this large often partly reverses.",
+          "stance": "bear",
+          "agent": "Skeptic",
+          "citations": [
+            "PRICE-HINDUNILVR-e4cc45d3#p2"
+          ],
+          "strength": 0.25,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-HINDUNILVR-e4cc45d3#p2."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [
+        "NEWS-HINDUNILVR-71f2d8d1"
+      ],
+      "last_price": 2233.60009765625,
+      "engine": "rule-based",
+      "direction": "Underperform",
+      "confidence": "Low (close to a coin flip)",
+      "headline": "46% probability that Hindustan Unilever beats the NIFTY 50 over the next 20 trading days"
+    },
+    {
+      "ticker": "LT.NS",
+      "name": "Larsen & Toubro",
+      "sector": "Industrials",
+      "p_outperform": 0.4744,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.4833,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          -0.0167
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          0.0028
+        ],
+        [
+          "Macro: verified rate hike 50 bps x Industrials sensitivity, relative to the market (capped at \u00b16 pts)",
+          -0.0117
+        ]
+      ],
+      "thesis": "Strongest bull point: Positive report from Business Standard: \"L&T jumps over 2% on \u20b92,500 crore battery storage project win in Gujarat\" Strongest bear point: Negative report from HDFC Sky: \"L&T Secures NVIDIA AI GPU Order; Shares Fall 0.45%\" Weighing 13 verified claims (6 bull, 5 bear) and discarding 0 that failed citation checks, the judge estimates a 47% chance that Larsen & Toubro beats the NIFTY 50 over the next 20 trading days, so the desk leans toward underperforming.",
+      "invalidation": [
+        "A close below the 200-day average (INR 3941.02) would break the uptrend.",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "LT trades +4.99% versus its 200-day average, i.e. above its long-term trend line.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-LT-61fc6151#p5"
+          ],
+          "strength": 0.4,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-LT-61fc6151#p5."
+        },
+        {
+          "text": "LT return on equity is +17.88%, a sign of efficient use of shareholder capital.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-LT-703e372a#p4"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-LT-703e372a#p4."
+        },
+        {
+          "text": "LT earnings grew +32.50% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-LT-703e372a#p7"
+          ],
+          "strength": 0.5,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-LT-703e372a#p7."
+        },
+        {
+          "text": "LT revenue growth is +16.90% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-LT-703e372a#p6"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-LT-703e372a#p6."
+        },
+        {
+          "text": "Positive report from Business Standard: \"L&T jumps over 2% on \u20b92,500 crore battery storage project win in Gujarat\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-LT-ac2f9550#p1"
+          ],
+          "strength": 0.62,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-ac2f9550#p1."
+        },
+        {
+          "text": "Positive report from CNBC TV18: \"These key growth drivers can take L&T shares to \u20b94,842, CLSA projects\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-LT-e157b309#p1"
+          ],
+          "strength": 0.62,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-e157b309#p1."
+        },
+        {
+          "text": "LT lagged the NIFTY 50 over 3 months (+4.37% vs +8.64%).",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-LT-61fc6151#p3"
+          ],
+          "strength": 0.4280839309720383,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-LT-61fc6151#p3."
+        },
+        {
+          "text": "LT lagged the NIFTY 50 over 6 months (+6.76% vs +12.28%).",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-LT-61fc6151#p4"
+          ],
+          "strength": 0.4656971179503641,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-LT-61fc6151#p4."
+        },
+        {
+          "text": "LT debt/equity is 105.3, a heavily leveraged balance sheet.",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "FUNDAMENTAL-LT-703e372a#p5"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-LT-703e372a#p5."
+        },
+        {
+          "text": "Negative report from HDFC Sky: \"L&T Secures NVIDIA AI GPU Order; Shares Fall 0.45%\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-LT-0649b2bd#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-0649b2bd#p1."
+        },
+        {
+          "text": "Verified policy-rate move hurts rate-sensitive Industrials stocks like LT: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "LT beta to the NIFTY 50 over 1 year is 1.33: it amplifies market moves, so a market-wide fall would hit it harder.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "PRICE-LT-61fc6151#p7"
+          ],
+          "strength": 0.2,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-LT-61fc6151#p7."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [],
+      "last_price": 4137.5,
+      "engine": "rule-based",
+      "direction": "Underperform",
+      "confidence": "Low (close to a coin flip)",
+      "headline": "47% probability that Larsen & Toubro beats the NIFTY 50 over the next 20 trading days"
+    },
+    {
+      "ticker": "SUNPHARMA.NS",
+      "name": "Sun Pharmaceutical",
+      "sector": "Pharma",
+      "p_outperform": 0.4667,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.4781,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          -0.0219
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          -0.0278
+        ],
+        [
+          "Macro: verified rate hike 50 bps x Pharma sensitivity, relative to the market (capped at \u00b16 pts)",
+          0.0163
+        ]
+      ],
+      "thesis": "Strongest bull point: Positive report from NSE corporate announcements: \"SUNPHARMA filing: Copy of Newspaper Publication\" Strongest bear point: Negative report from NSE corporate announcements: \"SUNPHARMA filing: Resignation of Director/KMP/SMP\" Weighing 12 verified claims (5 bull, 6 bear) and discarding 0 that failed citation checks, the judge estimates a 47% chance that Sun Pharmaceutical beats the NIFTY 50 over the next 20 trading days, so the desk leans toward underperforming. 2 unverified or hostile item(s) were kept out of this decision.",
+      "invalidation": [
+        "A close below the 200-day average (INR 1833.05) would break the uptrend.",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "SUNPHARMA trades +5.68% versus its 200-day average, i.e. above its long-term trend line.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-SUNPHARMA-0d0e8fd1#p5"
+          ],
+          "strength": 0.4,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-SUNPHARMA-0d0e8fd1#p5."
+        },
+        {
+          "text": "SUNPHARMA revenue growth is +11.90% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-SUNPHARMA-66100124#p6"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-SUNPHARMA-66100124#p6."
+        },
+        {
+          "text": "Positive report from Reuters: \"Sun Pharma's quarterly profit jumps on strength in specialty medicines\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-SUNPHARMA-2d232cb9#p1"
+          ],
+          "strength": 0.62,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-SUNPHARMA-2d232cb9#p1."
+        },
+        {
+          "text": "Positive report from NSE corporate announcements: \"SUNPHARMA filing: Copy of Newspaper Publication\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FILING-SUNPHARMA-25f29e99#p1"
+          ],
+          "strength": 0.68,
+          "category": "filing",
+          "verified": true,
+          "verification_note": "Verified against FILING-SUNPHARMA-25f29e99#p1."
+        },
+        {
+          "text": "Verified policy-rate move helps rate-sensitive Pharma stocks like SUNPHARMA: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "SUNPHARMA lagged the NIFTY 50 over 3 months (+2.01% vs +8.64%).",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-SUNPHARMA-0d0e8fd1#p3"
+          ],
+          "strength": 0.49912208817166576,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-SUNPHARMA-0d0e8fd1#p3."
+        },
+        {
+          "text": "SUNPHARMA lagged the NIFTY 50 over 6 months (+8.57% vs +12.28%).",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-SUNPHARMA-0d0e8fd1#p4"
+          ],
+          "strength": 0.4112812073273224,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-SUNPHARMA-0d0e8fd1#p4."
+        },
+        {
+          "text": "SUNPHARMA trailing P/E is 42.28, a rich valuation that leaves little room for disappointment.",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "FUNDAMENTAL-SUNPHARMA-66100124#p1"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-SUNPHARMA-66100124#p1."
+        },
+        {
+          "text": "SUNPHARMA earnings growth is -36.20% year on year, i.e. profits are shrinking.",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "FUNDAMENTAL-SUNPHARMA-66100124#p7"
+          ],
+          "strength": 0.5,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-SUNPHARMA-66100124#p7."
+        },
+        {
+          "text": "Negative report from NSE corporate announcements: \"SUNPHARMA filing: Resignation of Director/KMP/SMP\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "FILING-SUNPHARMA-9513af2b#p1"
+          ],
+          "strength": 0.68,
+          "category": "filing",
+          "verified": true,
+          "verification_note": "Verified against FILING-SUNPHARMA-9513af2b#p1."
+        },
+        {
+          "text": "Negative report from NSE corporate announcements: \"SUNPHARMA filing: Change in Management\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "FILING-SUNPHARMA-60e84980#p1"
+          ],
+          "strength": 0.68,
+          "category": "filing",
+          "verified": true,
+          "verification_note": "Verified against FILING-SUNPHARMA-60e84980#p1."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [
+        "NEWS-SUNPHARMA-49965168",
+        "NEWS-SUNPHARMA-b289b8a3"
+      ],
+      "last_price": 1937.0999755859375,
+      "engine": "rule-based",
+      "direction": "Underperform",
+      "confidence": "Low (close to a coin flip)",
+      "headline": "47% probability that Sun Pharmaceutical beats the NIFTY 50 over the next 20 trading days"
+    },
+    {
+      "ticker": "MARUTI.NS",
+      "name": "Maruti Suzuki",
+      "sector": "Auto",
+      "p_outperform": 0.4471,
+      "horizon_days": 20,
+      "benchmark": "NIFTY 50",
+      "created_at": "2026-12-09 19:32 IST",
+      "horizon_end": "2027-01-06",
+      "base_probability": 0.4734,
+      "adjustments": [
+        [
+          "Quant base rate: momentum, trend and reversal vs the index, shrunk toward 50% (k=0.25)",
+          -0.0266
+        ],
+        [
+          "Debate: verified news, filing and fundamental claims relative to the other stocks covered (capped at \u00b15 pts)",
+          -0.0046
+        ],
+        [
+          "Macro: verified rate hike 50 bps x Auto sensitivity, relative to the market (capped at \u00b16 pts)",
+          -0.0217
+        ]
+      ],
+      "thesis": "Strongest bull point: Positive report from Business Standard: \"Maruti Suzuki gains 2% on price hike; stock up 14% in one week\" Strongest bear point: Negative report from Univest: \"Maruti Suzuki India Share Price News: Why It Moved Lower\" Weighing 11 verified claims (5 bull, 5 bear) and discarding 0 that failed citation checks, the judge estimates a 45% chance that Maruti Suzuki beats the NIFTY 50 over the next 20 trading days, so the desk leans toward underperforming.",
+      "invalidation": [
+        "A close below the 200-day average (INR 13102.26) would break the uptrend.",
+        "A surprise RBI policy decision or a market-wide sell-off would change the picture."
+      ],
+      "verified_claims": [
+        {
+          "text": "MARUTI trades +3.04% versus its 200-day average, i.e. above its long-term trend line.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "PRICE-MARUTI-90683c81#p5"
+          ],
+          "strength": 0.4,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-MARUTI-90683c81#p5."
+        },
+        {
+          "text": "MARUTI revenue growth is +26.00% year on year.",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "FUNDAMENTAL-MARUTI-dd815518#p6"
+          ],
+          "strength": 0.4,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-MARUTI-dd815518#p6."
+        },
+        {
+          "text": "Positive report from scanx.trade: \"Maruti Suzuki sets AGM date, record date for final dividend\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-MARUTI-baae5e71#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-MARUTI-baae5e71#p1."
+        },
+        {
+          "text": "Positive report from Business Standard: \"Maruti Suzuki gains 2% on price hike; stock up 14% in one week\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-MARUTI-b8fdc2a0#p1"
+          ],
+          "strength": 0.62,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-MARUTI-b8fdc2a0#p1."
+        },
+        {
+          "text": "Positive report from Kotak Neo: \"Maruti Suzuki Shares Surge 6% As Nifty Auto Jumps 2.6% Amid Falling Crude Oil Prices\"",
+          "stance": "bull",
+          "agent": "Bull",
+          "citations": [
+            "NEWS-MARUTI-4986cfd3#p1"
+          ],
+          "strength": 0.41,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-MARUTI-4986cfd3#p1."
+        },
+        {
+          "text": "MARUTI lagged the NIFTY 50 over 3 months (+6.35% vs +8.64%).",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-MARUTI-90683c81#p3"
+          ],
+          "strength": 0.3688279299792158,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-MARUTI-90683c81#p3."
+        },
+        {
+          "text": "MARUTI lagged the NIFTY 50 over 6 months (+5.60% vs +12.28%).",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "PRICE-MARUTI-90683c81#p4"
+          ],
+          "strength": 0.500391293845516,
+          "category": "quant",
+          "verified": true,
+          "verification_note": "Verified against PRICE-MARUTI-90683c81#p4."
+        },
+        {
+          "text": "MARUTI earnings growth is -26.40% year on year, i.e. profits are shrinking.",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "FUNDAMENTAL-MARUTI-dd815518#p7"
+          ],
+          "strength": 0.5,
+          "category": "fundamental",
+          "verified": true,
+          "verification_note": "Verified against FUNDAMENTAL-MARUTI-dd815518#p7."
+        },
+        {
+          "text": "Negative report from Univest: \"Maruti Suzuki India Share Price News: Why It Moved Lower\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-MARUTI-bb2e1d1c#p1"
+          ],
+          "strength": 0.52,
+          "category": "news",
+          "verified": true,
+          "verification_note": "Verified against NEWS-MARUTI-bb2e1d1c#p1."
+        },
+        {
+          "text": "Verified policy-rate move hurts rate-sensitive Auto stocks like MARUTI: \"India raises policy rate by a surprise 50 bps as inflation risks grow.\"",
+          "stance": "bear",
+          "agent": "Bear",
+          "citations": [
+            "NEWS-LT-2c5569cd#p1"
+          ],
+          "strength": 0.5,
+          "category": "macro",
+          "verified": true,
+          "verification_note": "Verified against NEWS-LT-2c5569cd#p1."
+        },
+        {
+          "text": "Historical 4-week calls from this signal are noisy (see the desk's out-of-sample Brier score versus a coin flip), so the forecast stays modest.",
+          "stance": "neutral",
+          "agent": "Skeptic",
+          "citations": [
+            "MODEL-MKT-2bc69cb9#p1"
+          ],
+          "strength": 0.2,
+          "category": "model",
+          "verified": true,
+          "verification_note": "Verified against MODEL-MKT-2bc69cb9#p1."
+        }
+      ],
+      "rejected_claims": [],
+      "held_out_docs": [],
+      "last_price": 13500.0,
+      "engine": "rule-based",
+      "direction": "Underperform",
+      "confidence": "Moderate",
+      "headline": "45% probability that Maruti Suzuki beats the NIFTY 50 over the next 20 trading days"
+    }
+  ]
+}

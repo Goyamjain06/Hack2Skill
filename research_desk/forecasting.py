@@ -28,7 +28,12 @@ def _sigmoid(x: np.ndarray | float) -> np.ndarray | float:
 
 
 def raw_score(rel_6m: float | None, rel_1m: float | None, dist_200dma: float | None, vol_1y: float | None) -> float:
-    """Momentum (+), trend (+), short-term reversal (-); scaled by volatility."""
+    """Relative momentum (+), relative trend (+), short-term reversal (-); scaled by volatility.
+
+    ``dist_200dma`` should be the stock's distance from its 200-day average
+    *minus* the index's, so the signal is about beating the index, not about
+    whether the whole market is rising.
+    """
     vol = vol_1y if vol_1y and vol_1y > 0 else 0.25
     z_mom = (rel_6m or 0.0) / (vol * np.sqrt(W_MOM / 252))
     z_rev = (rel_1m or 0.0) / (vol * np.sqrt(W_REV / 252))
@@ -58,8 +63,8 @@ class CalibrationReport:
 
     def summary(self) -> str:
         return (
-            f"Out-of-sample Brier score {self.brier_model:.3f} versus {self.brier_coinflip:.3f} for a coin flip "
-            f"over {self.n_test} historical 4-week forecasts; shrinkage factor {self.k:.2f}."
+            f"Out-of-sample Brier score {self.brier_model:.4f} versus {self.brier_coinflip:.4f} for a coin flip "
+            f"(skill {self.skill * 100:+.1f}%) over {self.n_test} historical 4-week forecasts; shrinkage factor {self.k:.2f}."
         )
 
 
@@ -75,7 +80,7 @@ def _panel(prices: pd.DataFrame, horizon: int, step: int) -> pd.DataFrame:
             {
                 "rel_6m": (s / s.shift(W_MOM) - 1) - (idx / idx.shift(W_MOM) - 1),
                 "rel_1m": (s / s.shift(W_REV) - 1) - (idx / idx.shift(W_REV) - 1),
-                "dist": s / s.rolling(W_DMA, min_periods=W_DMA).mean() - 1,
+                "dist": (s / s.rolling(W_DMA, min_periods=W_DMA).mean() - 1) - (idx / idx.rolling(W_DMA, min_periods=W_DMA).mean() - 1),
                 "vol": rets.rolling(W_VOL, min_periods=120).std() * np.sqrt(252),
                 "fwd": (s.shift(-horizon) / s - 1) - (idx.shift(-horizon) / idx - 1),
             }
@@ -119,11 +124,17 @@ def calibrate(prices: pd.DataFrame, cfg: ForecastConfig | None = None, train_fra
         mask = which == b
         bins.append({"p_mean": float(p_test[mask].mean()), "observed": float(y[mask].mean()), "n": int(mask.sum())})
     b_model, b_coin = float(np.mean((p_test - y) ** 2)), float(np.mean((0.5 - y) ** 2))
-    note = (
-        "The quant signal beat a coin flip out of sample; it is still shrunk toward 50% to stay calibrated."
-        if b_model < b_coin
-        else "The quant signal did NOT beat a coin flip out of sample: it is kept heavily shrunk and should be read as weak."
-    )
+    skill = 1 - b_model / b_coin if b_coin else 0.0
+    if skill > 0.01:
+        note = "The quant signal beat a coin flip out of sample; it is still shrunk toward 50% to stay calibrated."
+    elif skill >= -0.01:
+        note = (
+            "Out of sample the quant signal is about as good as a coin flip, which is typical for 4-week relative "
+            "returns. It is therefore heavily shrunk, and the desk leans on verified news, filings, fundamentals "
+            "and macro events instead of pretending to know more."
+        )
+    else:
+        note = "The quant signal did worse than a coin flip out of sample: it is kept at minimum weight and should be read as weak."
     return CalibrationReport(
         k=k,
         brier_model=b_model,
