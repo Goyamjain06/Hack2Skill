@@ -23,7 +23,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 from research_desk.config import company_name
@@ -203,6 +203,7 @@ def corporate_actions_document(ticker: str, text: str, window_days: int = 45, to
         text="\n".join(lines),
         ticker=ticker,
         url="https://www.nseindia.com/nse-mcp",
+        published=datetime.combine(recent[0][0], datetime.min.time(), tzinfo=UTC),
     )
 
 

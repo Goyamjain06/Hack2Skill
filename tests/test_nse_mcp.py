@@ -129,3 +129,16 @@ def test_per_ticker_calls_stop_after_repeated_failures_and_respect_budget():
     assert out == {"INFY.NS": "INFY ok"} and time.monotonic() - start < 1.5
     out = nse_mcp._run_per_ticker(Flaky(), "t", ["BAD1.NS", "BAD2.NS", "BAD3.NS"], deadline=time.monotonic() + 5)
     assert out == {}
+
+
+def test_corporate_action_is_cited_context_without_moving_the_forecast(desk, snapshot, baseline):
+    import dataclasses
+
+    text = json.dumps({"actions": [{"exDate": date.today().isoformat(), "purpose": "Interim Dividend - Rs 26 Per Share"}]})
+    doc = nse_mcp.corporate_actions_document("INFY.NS", text)
+    snap = dataclasses.replace(snapshot, documents=[*snapshot.documents, doc])
+    result = desk.run(snap, calibration=baseline.calibration)
+    fc = result.analyses["INFY.NS"].forecast
+    context = [c for c in fc.verified_claims if "Official NSE record" in c.text]
+    assert context and context[0].stance == "neutral" and context[0].citations[0].startswith(doc.doc_id)
+    assert fc.p_outperform == baseline.analyses["INFY.NS"].forecast.p_outperform

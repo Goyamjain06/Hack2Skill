@@ -8,7 +8,7 @@
       "Reserve Bank of India press-release RSS \u2014 policy/macro events",
       "NSE official MCP servers (mcp.nseindia.in) \u2014 official price cross-check and corporate actions"
     ],
-    "engine": "rule-based",
+    "engine": "gemini:gemini-3.5-flash",
     "calibration": "Out-of-sample Brier score 0.2513 versus 0.2500 for a coin flip (skill -0.5%) over 252 historical 4-week forecasts; shrinkage factor 0.25."
   },
   "portfolio": {
@@ -22,7 +22,7 @@
         "price": 2693.0,
         "quantity": 55,
         "stop_loss_price": 2477.56,
-        "p_outperform": 0.5636
+        "p_outperform": 0.5626
       },
       {
         "ticker": "ICICIBANK.NS",
@@ -33,7 +33,7 @@
         "price": 1665.3,
         "quantity": 90,
         "stop_loss_price": 1532.08,
-        "p_outperform": 0.5438
+        "p_outperform": 0.5429
       }
     ],
     "cash_inr": 702008.0,
@@ -47,7 +47,7 @@
     "stress_tests": [
       {
         "name": "Market crash: NIFTY 50 falls 10%",
-        "loss_pct": -0.027183076758495697,
+        "loss_pct": -0.027183063424997163,
         "within_limit": true,
         "detail": "Loss = sum(weight x beta x -10%)."
       },

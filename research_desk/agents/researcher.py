@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass, field
 
 from research_desk.config import company_name, mentions_company, sector_of
+from research_desk.data.nse_mcp import SOURCE as NSE_MCP_SOURCE
 from research_desk.data.store import DocumentStore
 from research_desk.models import DocKind, Document, GuardVerdict, MacroEvent, Passage, Status, utcnow
 
@@ -310,7 +311,9 @@ class ResearchAgent:
                 pack.fundamental_passages.extend(passages)
             elif doc.kind is DocKind.MODEL:
                 pack.model_passages.extend(passages)
-            elif doc.kind is DocKind.OFFICIAL and doc.ticker == ticker:
+            elif doc.ticker == ticker and (doc.kind is DocKind.OFFICIAL or doc.source_name == NSE_MCP_SOURCE):
+                # Official exchange records (price cross-check, corporate actions): shown and cited as
+                # context. A dividend that already went ex is not a forecast signal, so no sentiment.
                 pack.official_passages.extend(passages)
             elif doc.kind in (DocKind.NEWS, DocKind.FILING, DocKind.SOCIAL) and doc.ticker == ticker and passages:
                 kind = news_type(doc)

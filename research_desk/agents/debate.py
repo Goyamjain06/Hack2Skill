@@ -214,6 +214,18 @@ def rule_based_skeptic(pack: EvidencePack) -> list[Claim]:
     check = pack.find(pack.official_passages, "price cross-check")
     if check is not None:
         out.append(Claim(f"Data check: {check.text}", "neutral", "Skeptic", [check.passage_id], 0.1, "model"))
+    for p in pack.official_passages:
+        if "corporate action" in p.text:
+            out.append(
+                Claim(
+                    f"Official NSE record, context only (already reflected in the price, not a forecast signal): {p.text}",
+                    "neutral",
+                    "Skeptic",
+                    [p.passage_id],
+                    0.1,
+                    "model",
+                )
+            )
     rsi = f.get("rsi_14")
     p = pack.find(pack.price_passages, "RSI")
     if rsi is not None and p is not None:

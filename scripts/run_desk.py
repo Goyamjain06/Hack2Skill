@@ -29,6 +29,19 @@ SHOCKS = {
 }
 
 
+def _local_key() -> str | None:
+    """GEMINI_API_KEY from the environment or the git-ignored .streamlit/secrets.toml."""
+    import os
+    import tomllib
+
+    if os.getenv("GEMINI_API_KEY"):
+        return os.environ["GEMINI_API_KEY"]
+    secrets = ROOT / ".streamlit" / "secrets.toml"
+    if secrets.exists():
+        return tomllib.loads(secrets.read_text()).get("GEMINI_API_KEY")
+    return None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--offline", action="store_true", help="use synthetic fixtures instead of live data")
@@ -42,7 +55,7 @@ def main() -> None:
     for spec in args.shock:
         name, _, ticker = spec.partition(":")
         feed += SHOCKS[name](ticker or "MARUTI.NS")
-    llm = LLMClient()
+    llm = LLMClient(api_key=_local_key())
     desk = ResearchDesk(llm=llm if llm.enabled else None)
     result = desk.run(snapshot, feed, deep_dive={args.deep} if args.deep else frozenset())
 
@@ -58,6 +71,17 @@ def main() -> None:
     for f in sorted(result.forecasts, key=lambda x: x.p_outperform, reverse=True):
         print(f"  {f.ticker:<14} P(beat NIFTY 50, 4w) = {f.p_outperform:.0%}  [{f.direction}, {len(f.verified_claims)} verified claims]")
     print(f"Paper portfolio: {len(result.portfolio.positions)} positions, cash INR {result.portfolio.cash_inr:,.0f}")
+    if args.deep and args.deep in result.analyses:
+        a = result.analyses[args.deep]
+        print(f"\nDeep dive {args.deep}: engine={a.forecast.engine} | LLM usage={result.llm_usage}")
+        if llm.last_error:
+            print(f"  last LLM error: {llm.last_error[:300]}")
+        for claims in a.debate.values():
+            for c in claims:
+                mark = "OK " if c.verified else "REJ"
+                print(f"  [{mark}] {c.agent:<22} {c.text[:150]}")
+                if not c.verified:
+                    print(f"        reason: {c.verification_note}")
     print(f"Wrote {out / 'forecasts.json'} and {out / 'paper_portfolio.json'}")
 
 

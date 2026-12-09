@@ -107,7 +107,9 @@ python scripts/run_desk.py                          # live data
 python scripts/run_desk.py --shock rate_hike --shock fraud:INFY.NS --shock poison:TCS.NS
 ```
 
-Tests (77 tests: guard, citations, Market Shock cases, risk, guardrails, calibration, live-data path with mocked providers, Gemini path with a fake LLM, NSE MCP client with a fake server). They run offline, with no network and no API key:
+To try the Gemini debate locally, put `GEMINI_API_KEY = "..."` in `.streamlit/secrets.toml` (git-ignored) and run `python scripts/run_desk.py --deep INFY.NS`. It prints every Gemini claim and whether it passed the citation check.
+
+Tests (78 tests: guard, citations, Market Shock cases, risk, guardrails, calibration, live-data path with mocked providers, Gemini path with a fake LLM, NSE MCP client with a fake server). They run offline, with no network and no API key:
 
 ```bash
 pip install -r requirements-dev.txt
