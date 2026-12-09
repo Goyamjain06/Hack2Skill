@@ -138,16 +138,16 @@ class LLMConfig:
             m
             for m in (
                 os.getenv("GEMINI_MODEL", "").strip(),
-                "gemini-flash-latest",
+                "gemini-3.5-flash-lite",  # fast and cheap: the desk's JSON tasks are short
                 "gemini-3.5-flash",
-                "gemini-2.5-flash",
             )
             if m
         )
     )
     temperature: float = 0.2
-    max_output_tokens: int = 8192  # headroom for 'thinking' models; JSON answers are short
-    timeout_ms: int = 45_000
+    max_output_tokens: int = 4096
+    timeout_ms: int = 90_000
+    thinking_level: str = "LOW"  # short structured answers do not need deep reasoning
 
 
 DISCLAIMER_EN = (

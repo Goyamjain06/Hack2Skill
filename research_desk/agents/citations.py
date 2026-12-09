@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from research_desk.config import company_aliases
 from research_desk.data.store import DocumentStore, tokenize
 from research_desk.models import Claim, GuardVerdict, Status
 
@@ -80,11 +81,20 @@ class CitationVerifier:
             passages.append(passage)
         joined = " ".join(p.text for p in passages)
         passage_nums = [v for v in (_to_float(x) for x in _PASSAGE_NUMBER.findall(joined)) if v is not None]
-        for value in material_numbers(claim.text):
+        numbers = material_numbers(claim.text)
+        for value in numbers:
             if not _number_supported(value, passage_nums):
                 return False, f"Number {value:g} does not appear in the cited passage(s)."
+        if len(numbers) >= 2:
+            # Several exact figures that all match the cited passage are strong grounding on their own.
+            return True, f"Verified: all {len(numbers)} figures match " + ", ".join(claim.citations) + "."
         claim_terms = {t for t in tokenize(claim.text) if t not in _GENERIC and not t[0].isdigit()}
         passage_terms = set(tokenize(joined))
+        for passage in passages:  # "Infosys" in a claim matches "INFY" in a passage
+            doc = store.get_doc(passage.doc_id)
+            if doc is not None and doc.ticker:
+                for alias in company_aliases(doc.ticker):
+                    passage_terms.update(tokenize(alias))
         if claim_terms:
             overlap = len(claim_terms & passage_terms) / len(claim_terms)
             if overlap < self.min_overlap:

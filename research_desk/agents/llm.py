@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import threading
+import time
 from typing import Any
 
 from research_desk.config import LLMConfig
@@ -52,6 +53,8 @@ class LLMClient:
         self._cache: dict[str, Any] = {}
         self._lock = threading.Lock()
         self.last_error: str = ""
+        self._dead_models: set[str] = set()
+        self._use_thinking_config = True
         if self._key:
             try:
                 from google import genai
@@ -74,8 +77,33 @@ class LLMClient:
             return f"gemini:{self.model}"
         return "rule-based (Gemini unavailable)" if self.enabled else "rule-based"
 
+    def _models_to_try(self) -> list[str]:
+        ordered = ([self.model] if self.model else []) + [m for m in self.config.models if m != self.model]
+        return [m for m in ordered if m not in self._dead_models]
+
+    def _generate(self, model: str, system: str, prompt: str) -> Any:
+        types = self._types
+        extra: dict[str, Any] = {}
+        if self._use_thinking_config:
+            extra["thinking_config"] = types.ThinkingConfig(thinking_level=self.config.thinking_level)
+        return self._client.models.generate_content(  # type: ignore[union-attr]
+            model=model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=f"{SECURITY_PREAMBLE}\n\n{system}",
+                temperature=self.config.temperature,
+                max_output_tokens=self.config.max_output_tokens,
+                response_mime_type="application/json",
+                **extra,
+            ),
+        )
+
     def generate_json(self, system: str, prompt: str) -> Any | None:
-        """Return parsed JSON or ``None`` (caller then uses its rule-based fallback)."""
+        """Return parsed JSON or ``None`` (caller then uses its rule-based fallback).
+
+        Models that do not exist for this key (404) are remembered and skipped;
+        transient errors (timeouts, 429/503) get one retry before moving on.
+        """
         if not self.enabled:
             return None
         key = hashlib.sha256(f"{system}\n---\n{prompt}".encode()).hexdigest()
@@ -83,36 +111,36 @@ class LLMClient:
             if key in self._cache:
                 self.usage["cached"] += 1
                 return self._cache[key]
-        types = self._types
-        models = [self.model] if self.model else list(self.config.models)
-        for model in models:
-            try:
-                response = self._client.models.generate_content(  # type: ignore[union-attr]
-                    model=model,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        system_instruction=f"{SECURITY_PREAMBLE}\n\n{system}",
-                        temperature=self.config.temperature,
-                        max_output_tokens=self.config.max_output_tokens,
-                        response_mime_type="application/json",
-                    ),
-                )
-                data = _extract_json(response.text or "")
-            except Exception as exc:
-                self.last_error = f"{model}: {exc}"
-                log.warning("Gemini call failed on %s: %s", model, exc)
+        for model in self._models_to_try():
+            for attempt in range(3):
+                try:
+                    response = self._generate(model, system, prompt)
+                    data = _extract_json(response.text or "")
+                except Exception as exc:
+                    msg = str(exc)
+                    self.last_error = f"{model}: {msg[:300]}"
+                    log.warning("Gemini call failed on %s: %s", model, msg[:300])
+                    with self._lock:
+                        self.usage["failures"] += 1
+                    if "NOT_FOUND" in msg or "404" in msg[:40]:
+                        self._dead_models.add(model)
+                        break
+                    if self._use_thinking_config and "thinking" in msg.lower():
+                        self._use_thinking_config = False  # model does not accept the setting
+                        continue
+                    if attempt < 2 and any(t in msg for t in ("DEADLINE", "504", "503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED")):
+                        time.sleep(1.5 * (attempt + 1))
+                        continue
+                    break
+                meta = getattr(response, "usage_metadata", None)
                 with self._lock:
-                    self.usage["failures"] += 1
-                continue
-            meta = getattr(response, "usage_metadata", None)
-            with self._lock:
-                self.model = model
-                self.usage["calls"] += 1
-                if meta is not None:
-                    self.usage["input_tokens"] += int(getattr(meta, "prompt_token_count", 0) or 0)
-                    self.usage["output_tokens"] += int(getattr(meta, "candidates_token_count", 0) or 0)
-                self._cache[key] = data
-            return data
+                    self.model = model
+                    self.usage["calls"] += 1
+                    if meta is not None:
+                        self.usage["input_tokens"] += int(getattr(meta, "prompt_token_count", 0) or 0)
+                        self.usage["output_tokens"] += int(getattr(meta, "candidates_token_count", 0) or 0)
+                    self._cache[key] = data
+                return data
         return None
 
 

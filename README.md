@@ -76,7 +76,7 @@ If live data can't be reached, the app falls back to **synthetic test fixtures**
 
 ## Models and tools used
 
-- **LLM:** Google **Gemini** through the `google-genai` SDK (model set by `GEMINI_MODEL`, default auto-select of the current Flash model). Used for the debate, rebuttals and plain-language rewrites. Optional: without a key, every agent runs rule-based.
+- **LLM:** Google **Gemini** through the `google-genai` SDK (default `gemini-3.5-flash-lite`, falling back to `gemini-3.5-flash`; override with `GEMINI_MODEL`). Used for the debate, rebuttals and plain-language rewrites. Optional: without a key, every agent runs rule-based.
 - **App:** Streamlit. **Data:** pandas, NumPy, yfinance, feedparser, requests.
 - **AI coding assistant (disclosure):** this project was written with help from **Claude (Anthropic)** as an AI coding assistant. The team reviewed, ran and tested all code.
 
@@ -109,7 +109,7 @@ python scripts/run_desk.py --shock rate_hike --shock fraud:INFY.NS --shock poiso
 
 To try the Gemini debate locally, put `GEMINI_API_KEY = "..."` in `.streamlit/secrets.toml` (git-ignored) and run `python scripts/run_desk.py --deep INFY.NS`. It prints every Gemini claim and whether it passed the citation check.
 
-Tests (78 tests: guard, citations, Market Shock cases, risk, guardrails, calibration, live-data path with mocked providers, Gemini path with a fake LLM, NSE MCP client with a fake server). They run offline, with no network and no API key:
+Tests (83 tests: guard, citations, Market Shock cases, risk, guardrails, calibration, live-data path with mocked providers, Gemini path with a fake LLM, NSE MCP client with a fake server). They run offline, with no network and no API key:
 
 ```bash
 pip install -r requirements-dev.txt

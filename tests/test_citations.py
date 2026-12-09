@@ -1,5 +1,7 @@
 """Citation Verifier: no source, no claim."""
 
+import re
+
 from research_desk.agents.citations import CitationVerifier, material_numbers
 from research_desk.agents.guard import ManipulationGuard
 from research_desk.data.store import DocumentStore
@@ -68,3 +70,19 @@ def test_pipeline_claims_are_all_cited(baseline):
             assert claim.citations, claim.text
             for pid in claim.citations:
                 assert baseline.store.get_passage(pid) is not None
+
+
+def test_paraphrase_with_company_name_and_matching_figures_passes(baseline):
+    store, verdicts = baseline.store, baseline.verdicts
+    pack = baseline.analyses["INFY.NS"].pack
+    p = pack.find(pack.price_passages, "6-month return")
+    nums = re.findall(r"[-+]\d+\.\d+%", p.text)
+    claim = Claim(
+        f"Infosys delivered {nums[0]} over six months compared with {nums[1]} for the index.", "bear", "Bear (Gemini)", [p.passage_id]
+    )
+    ok, note = CitationVerifier().check(claim, store, verdicts)
+    assert ok, note
+    wrong = Claim(
+        f"Infosys delivered {nums[0]} over six months compared with +99.99% for the index.", "bear", "Bear (Gemini)", [p.passage_id]
+    )
+    assert not CitationVerifier().check(wrong, store, verdicts)[0]
