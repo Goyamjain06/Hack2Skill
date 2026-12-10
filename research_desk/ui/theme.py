@@ -1,5 +1,10 @@
 """Visual theme: one stylesheet and the hero header.
 
+Light and dark palettes are set in ``.streamlit/config.toml``; Streamlit follows the
+visitor's system setting and lets them switch in the app menu. The stylesheet below
+therefore uses only translucent tints (and a hero with its own dark gradient), so it
+reads well on both.
+
 Both are constant strings. No user, feed or model text is ever interpolated into
 them, so rendering them as HTML cannot inject anything.
 """
@@ -13,7 +18,7 @@ CSS = """<style>
 div[data-testid="stElementContainer"]:has(style) { display: none; }
 
 [data-testid="stMainBlockContainer"] { padding-top: 4.4rem; max-width: 1320px; }
-[data-testid="stSidebar"] { background: linear-gradient(180deg, #f4f6fb 0%, #eaeffb 100%); border-right: 1px solid #dfe5f3; }
+[data-testid="stSidebar"] { border-right: 1px solid rgba(127, 137, 160, .25); }
 
 /* Hero header */
 .sd-hero { background: linear-gradient(135deg, #0b1f4b 0%, #14398a 55%, #0072b2 100%); border-radius: 18px;
@@ -25,24 +30,25 @@ div[data-testid="stElementContainer"]:has(style) { display: none; }
 .sd-hero .sd-pills span { background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3); color: #ffffff;
   border-radius: 999px; padding: 6px 13px; font-size: .88rem; font-weight: 600; }
 
-/* Tabs as a segmented control */
-[data-testid="stTabs"] [role="tablist"] { gap: 6px; background: #eef2fb; padding: 6px; border-radius: 14px;
+/* Tabs as a segmented control. Translucent greys and blues, so they read well on light and dark themes. */
+[data-testid="stTabs"] [role="tablist"] { gap: 6px; background: rgba(127, 137, 160, .14); padding: 6px; border-radius: 14px;
   border-bottom: none !important; box-shadow: none !important; }
 [data-testid="stTab"] { border-radius: 10px; padding: 9px 16px !important; height: auto !important; }
 [data-testid="stTab"] p { font-size: 1rem; font-weight: 600; }
-[data-testid="stTab"][aria-selected="true"] { background: #ffffff; box-shadow: 0 1px 4px rgba(16, 24, 40, .14); }
+[data-testid="stTab"][aria-selected="true"] { background: rgba(60, 110, 235, .16); box-shadow: inset 0 0 0 1px rgba(60, 110, 235, .45); }
 [data-testid="stTab"]:focus-visible { outline: 3px solid #0072b2; outline-offset: 2px; }
 [data-testid="stTab"] > div[data-rac] { display: none; }
 
 /* Cards, panels and buttons */
 [data-testid="stMetricValue"] { font-weight: 700; letter-spacing: -.01em; }
-[data-testid="stMetricLabel"] p { font-weight: 600; color: #475069; }
+[data-testid="stMetricLabel"] p { font-weight: 600; opacity: .85; }
 [data-testid="stExpander"] details { border-radius: 12px; }
 [data-testid="stAlert"], [data-testid="stAlertContainer"] { border-radius: 12px; }
-[data-testid="stForm"] { border-radius: 16px; background: #fbfcff; }
+[data-testid="stForm"] { border-radius: 16px; background: rgba(127, 137, 160, .05); }
 button[data-testid^="stBaseButton"] { border-radius: 10px; font-weight: 600; }
 h2, h3 { letter-spacing: -.01em; }
-.sd-footer { color: #5b647a; font-size: .85rem; text-align: center; padding: 18px 0 4px; border-top: 1px solid #e4e8f2; margin-top: 18px; }
+.sd-footer { opacity: .75; font-size: .85rem; text-align: center; padding: 18px 0 4px;
+  border-top: 1px solid rgba(127, 137, 160, .3); margin-top: 18px; }
 </style>"""
 
 HERO = """<div class="sd-hero">

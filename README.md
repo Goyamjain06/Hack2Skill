@@ -122,7 +122,7 @@ All tests run offline, with no network and no API key. CI runs every check below
 pip install -r requirements-dev.txt
 ruff check . && ruff format --check .   # lint incl. bandit security rules and docstrings
 mypy                                    # type check of research_desk/
-pytest -q --cov                         # 160 tests, 92% line coverage
+pytest -q --cov                         # 163 tests, 92% line coverage
 pip-audit -r requirements.txt           # known-vulnerability check of dependencies
 ```
 
@@ -142,6 +142,8 @@ Streamlit app itself (AppTest: every tab, the feed form and presets, the 50-item
 - The read-aloud control uses real, keyboard-operable buttons with labels in the chosen language, a visible
   focus ring and a live status message; browsers without speech support get a message instead of a dead button.
 - Every input has help text, tables have text alternatives, and the pipeline diagram has a written description.
+- Light and dark mode: the app follows the visitor's system setting, and the theme can be switched in the app
+  menu (⋮ → Settings). The custom styling and all charts are checked in both.
 
 ### Deploy (Streamlit Community Cloud)
 

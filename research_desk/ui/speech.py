@@ -45,7 +45,8 @@ button{padding:6px 14px;margin:2px 6px 2px 0;border-radius:8px;border:1px solid 
 cursor:pointer;font-size:15px;min-height:36px}
 button:focus-visible{outline:3px solid #0072B2;outline-offset:2px}
 button:disabled{opacity:.5;cursor:not-allowed}
-#status{font-size:13px;color:#333;margin-left:2px}
+#status{font-size:13px;color:#111;background:#fff;border-radius:6px;padding:3px 8px;margin-left:2px}
+#status:empty{display:none}
 </style></head><body>
 <button type="button" id="play"></button><button type="button" id="stop"></button>
 <span id="status" role="status" aria-live="polite"></span>

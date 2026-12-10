@@ -49,7 +49,9 @@ JUDGE_QUICK_START = (
 
 PIPELINE_DOT = """
 digraph G {
-  rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#f4f6fb", fontname="Helvetica"];
+  rankdir=LR; bgcolor="transparent";
+  node [shape=box, style="rounded,filled", fillcolor="#f4f6fb", fontcolor="#111827", color="#8a94a8", fontname="Helvetica"];
+  edge [color="#8a94a8"];
   data [label="Live data\\nyfinance · NSE official MCP\\nGoogle News RSS · NSE filings · RBI RSS\\n+ judge feed items"];
   guard [label="Manipulation Guard\\nquarantine injections\\nhold out rumours & hype\\nverify high-impact claims", fillcolor="#fde8e8"];
   research [label="Researcher\\nevidence pack\\n(citable passages)"];

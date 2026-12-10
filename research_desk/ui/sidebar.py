@@ -62,6 +62,7 @@ def render_sidebar() -> SidebarChoices:
                 f"- Drawdown / stress budget: {limits.max_drawdown:.0%}\n"
                 f"- Paper stop-loss: {limits.stop_loss:.0%}"
             )
+        st.caption("🌙 Dark mode: the app follows your system setting. To switch, open the ⋮ menu (top right) → Settings.")
         st.caption(DISCLAIMER_HI if lang == "hi" else DISCLAIMER_EN)
     return SidebarChoices(lang, tickers, prefer_live, limits, engine_box)
 

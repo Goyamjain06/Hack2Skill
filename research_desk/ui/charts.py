@@ -1,5 +1,6 @@
 """Altair charts. Colours come from the colour-blind-safe Okabe–Ito palette and every
 bar is also labelled in text (arrow + value), so no chart relies on colour alone.
+Label text takes its colour from the active Streamlit theme, so charts read well in light and dark mode.
 The tabs pass each chart's one-line text summary to Streamlit as its accessible name."""
 
 from __future__ import annotations
@@ -17,7 +18,6 @@ PRICE_CHART_DAYS = 126
 #: Okabe–Ito colours: distinguishable with the common forms of colour blindness.
 BLUE = "#0072B2"
 VERMILLION = "#D55E00"
-INK = "#111827"
 
 
 def forecast_chart(rows: list[dict[str, Any]]) -> alt.LayerChart:
@@ -39,17 +39,16 @@ def forecast_chart(rows: list[dict[str, Any]]) -> alt.LayerChart:
             tooltip=["Company", alt.Tooltip("Probability:Q", format=".0%"), "Lean"],
         )
     )
-    text = {"x": alt.X("Points vs coin flip:Q"), "y": y, "text": alt.Text("Label:N")}
-    labels = alt.layer(
-        alt.Chart(df)
-        .transform_filter("datum['Points vs coin flip'] >= 0")
-        .mark_text(align="left", dx=4, fontSize=12, color=INK)
-        .encode(**text),
-        alt.Chart(df)
-        .transform_filter("datum['Points vs coin flip'] < 0")
-        .mark_text(align="right", dx=-4, fontSize=12, color=INK)
-        .encode(**text),
+    # Each label takes its bar's colour (and is bold), so it stays readable on light and dark backgrounds.
+    lean_colour = alt.Color("Lean:N", scale=alt.Scale(domain=["Outperform", "Underperform"], range=[BLUE, VERMILLION]), legend=None)
+    text = {"x": alt.X("Points vs coin flip:Q"), "y": y, "text": alt.Text("Label:N"), "color": lean_colour}
+    above = (
+        alt.Chart(df).transform_filter("datum['Points vs coin flip'] >= 0").mark_text(align="left", dx=5, fontSize=13, fontWeight="bold")
     )
+    below = (
+        alt.Chart(df).transform_filter("datum['Points vs coin flip'] < 0").mark_text(align="right", dx=-5, fontSize=13, fontWeight="bold")
+    )
+    labels = alt.layer(above.encode(**text), below.encode(**text))
     return (bars + labels).properties(height=34 * len(df) + 40)
 
 
@@ -68,7 +67,7 @@ def sector_chart(weights: Mapping[str, float]) -> alt.LayerChart:
     )
     labels = (
         alt.Chart(df)
-        .mark_text(align="left", dx=4, fontSize=12, color=INK)
+        .mark_text(align="left", dx=5, fontSize=13, fontWeight="bold", color=BLUE)
         .encode(x="Weight (%):Q", y=y, text=alt.Text("Weight (%):Q", format=".1f"))
     )
     cap = alt.Chart(pd.DataFrame({"cap": [35]})).mark_rule(strokeDash=[4, 4], color=VERMILLION).encode(x="cap:Q")
@@ -96,7 +95,9 @@ def calibration_chart(bins: list[dict[str, Any]]) -> alt.LayerChart:
     observed_labels = base.mark_text(dy=-10, fontSize=12, color="white", fontWeight="bold").encode(
         y=alt.datum(0), text=alt.Text("Observed % that beat the index:Q", format=".0f")
     )
-    forecast = base.mark_point(color=INK, size=80, filled=True, shape="diamond").encode(y="Forecast %:Q")
+    forecast = base.mark_point(color=VERMILLION, size=110, filled=True, shape="diamond", stroke="white", strokeWidth=1.2, opacity=1).encode(
+        y="Forecast %:Q"
+    )
     coin_flip = alt.Chart(pd.DataFrame({"y": [50]})).mark_rule(strokeDash=[4, 4], color=VERMILLION).encode(y="y:Q")
     return (observed + observed_labels + forecast + coin_flip).properties(height=320)
 

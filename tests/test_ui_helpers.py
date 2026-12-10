@@ -2,12 +2,14 @@
 
 import json
 import re
+import tomllib
+from pathlib import Path
 
 import pandas as pd
 import pytest
 
 from research_desk.models import Status
-from research_desk.ui.charts import price_chart, rebased_prices
+from research_desk.ui.charts import calibration_chart, forecast_chart, price_chart, rebased_prices, sector_chart
 from research_desk.ui.speech import js_string, speakable, speech_widget_html
 from research_desk.ui.summaries import (
     calibration_summary,
@@ -20,6 +22,7 @@ from research_desk.ui.summaries import (
     performance_summary,
     sector_summary,
 )
+from research_desk.ui.theme import CSS
 
 
 def test_pct_formats():
@@ -124,3 +127,29 @@ def test_price_chart_handles_missing_history():
     assert performance_summary(empty) == "Not enough price history to draw this chart."
     one_day = rebased_prices(pd.DataFrame({"TCS.NS": [5.0], "^NSEI": [1.0]}), "TCS.NS")
     assert one_day.empty
+
+
+# --- light and dark mode -----------------------------------------------------------
+def test_config_defines_a_dark_palette():
+    theme = tomllib.loads((Path(__file__).resolve().parents[1] / ".streamlit" / "config.toml").read_text())["theme"]
+    assert theme["backgroundColor"] == "#ffffff"  # light is the base palette
+    assert set(theme["dark"]) >= {"primaryColor", "backgroundColor", "secondaryBackgroundColor", "textColor"}
+
+
+def test_charts_have_no_ink_colour_that_disappears_on_a_dark_page(baseline):
+    """Labels are coloured like their bars (or left to the theme), never near-black."""
+    days = pd.date_range("2026-06-01", periods=3, freq="B")
+    specs = [
+        forecast_chart(forecast_rows(baseline.forecasts)),
+        sector_chart({"IT": 20.0, "Financials": 30.0}),
+        calibration_chart([{"bucket": "Q1", "p_mean": 0.46, "observed": 0.40, "n": 10}]),
+        price_chart(pd.DataFrame({"TCS": [100.0, 101.0, 102.0], "NIFTY 50": [100.0, 100.5, 101.0]}, index=days)),
+    ]
+    for spec in specs:
+        text = json.dumps(spec.to_dict()).lower()
+        assert "#111827" not in text and '"black"' not in text and "#000" not in text
+
+
+def test_stylesheet_uses_no_fixed_light_surface_outside_the_hero():
+    outside_hero = "\n".join(line for line in CSS.splitlines() if ".sd-hero" not in line and "linear-gradient" not in line)
+    assert "#fff" not in outside_hero.lower() and "#f4f6fb" not in outside_hero.lower() and "#eef2fb" not in outside_hero.lower()

@@ -5,6 +5,13 @@ secondaryBackgroundColor = "#f4f6fb"
 textColor = "#111827"
 font = "sans serif"
 
+# Colours used when a visitor picks "Dark" in the app menu (⋮ → Settings).
+[theme.dark]
+primaryColor = "#6f9bff"
+backgroundColor = "#0f1420"
+secondaryBackgroundColor = "#1b2335"
+textColor = "#e8ecf5"
+
 [server]
 headless = true
 
