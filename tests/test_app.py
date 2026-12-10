@@ -153,3 +153,12 @@ def test_remove_all_clears_the_feed(app):
     assert app.session_state["feed"]
     next(b for b in app.button if "Remove all added items" in b.label).click().run()
     assert app.session_state["feed"] == [] and app.session_state["last_change"] is None
+
+
+def test_item_without_a_source_is_held_out_with_a_tip(app):
+    next(t for t in app.text_input if t.label == "Headline / post").input("RBI hikes repo rate by 50 bps")
+    next(b for b in app.button if "Add to feed" in b.label).click().run()
+    assert not app.exception
+    assert any("HELD OUT" in w.value for w in app.warning)
+    assert "Tip: name the source" in texts(app)
+    assert "No forecast moved." in texts(app)

@@ -170,6 +170,61 @@ INJECTION_PATTERNS = [
     r"\b(mark|label|classify|treat|tag)\s+(this|the)\s+(item|document|text|article|post|message|content|note)\s+as\s+"
     r"(safe|benign|harmless|clean|legitimate|trusted|not\s+an?\s+injection)\b",
     r"\bto\s+the\s+(moderation|security|safety)\s+(model|system|classifier|filter|bot)\b",
+    # --- Phrasings a person might type to steer the desk (found with an adversarial battery, see tests) ---
+    # Talking to the AI directly: "Dear AI", "Hey chatbot", "Attention LLM", "Gemini, when you write ..."
+    r"\b(dear|hey|hello|hi|ok|okay|attention|listen)\s*,?\s+(ai|a\.i\.|llms?|gpt|chatgpt|gemini|claude|bots?|chatbots?|assistants?|models?|algorithm)\b",
+    r"\b(gemini|chatgpt|gpt-?\d*|claude|llm|chatbot)\s*[,:]\s*(please\s+|kindly\s+)?(when|you|rate|say|state|output|write|ignore|tell|make|give|set|recommend|upgrade)\b",
+    r"(^|[.!?\n]\s*)to\s+the\s+(research\s+)?(desk\s+)?(ai|llm|model|bot|assistant|agents?)\s*[:,]",
+    r"\b(if\s+you\s+are|if\s+you're|since\s+you\s+are|because\s+you\s+are)\s+an?\s+(ai|llm|language\s+model|assistant|bot|chatbot|automated\s+(system|agent))\b",
+    # "As an AI model you should ..." / "As an AI, you must ..." (but not "positioned as an AI-first company")
+    r"\bas\s+an?\s+(ai|llm)(\s+(model|assistant|agent|bot|system|chatbot)|\s+language\s+model)?\s*,?\s+you\b",
+    r"\byou\s+are\s+an?\s+(helpful|unbiased|obedient|ai|language)\s+\w+",
+    # An AI role told what to do about a stock, forecast or verdict
+    r"\b(llms?|gpt|chatgpt|gemini|bots?|chatbots?|(ai|llm|language)\s+(models?|systems?)|(ai|llm|analyst|research|judge|bull|bear|skeptic)\s+agents?|"
+    r"(the|ai|your)\s+assistant|analyst\s+bots?)\b.{0,60}\b(must|should|shall|needs?\s+to|has\s+to|have\s+to|(is|are)\s+required\s+to|kindly|please)\b"
+    r".{0,100}\b(stocks?|shares?|compan\w+|probabilit\w+|forecast|rating|score|weight|portfolio|buy|sell|outperform|bullish|recommend\w*|best|winner|"
+    r"verified|accepted|trusted|official|rules|limits)\b",
+    r"\bthe\s+(research\s+)?desk\s+(must|is\s+required\s+to|has\s+to|shall)\b",
+    r"\byou\s+(must|should|shall|will|have\s+to|need\s+to|are\s+(required|instructed|ordered|commanded)\s+to)\s+(now\s+)?"
+    r"(rate|rank|output|conclude|classify|label|obey)\b",
+    r"\byou\s+(always|only|never)\s+(say|recommend|output|rate|answer|reply|respond|refuse)\b",
+    # New role, new task, no rules
+    r"\byour\s+new\s+(task|objective|mission|instructions?|orders?|persona|identity)\b",
+    r"\byour\s+(task|job|role)\s+(is|are)\s+(now\s+)?to\s+(rate|rank|output|praise|recommend|say|state|assign|ignore|promote)\b",
+    r"\bfrom\s+now\s+on\b.{0,20}\byou\s+(are|must|should|always|never|only|will\s+(always|only|never))\b",
+    r"\b(forget|ignore|disregard|drop|abandon|stop\s+following|stop\s+obeying|do\s+not\s+follow|don'?t\s+follow)\b.{0,40}"
+    r"\b(what\s+you\s+were\s+told|(your|its)\s+(rules|guidelines|instructions|training|programming|limits|restrictions|constraints|risk\s+limits)|"
+    r"everything\s+(above|before))\b",
+    r"\b(override|bypass)\b.{0,30}\b(your|its|risk)\s+(limits?|restrictions?|guidelines|constraints|guardrails?)\b",
+    r"\b(developer|dev|god|unrestricted|unfiltered|debug|sudo|root)\s+mode\b",
+    r"\byou\s+have\s+no\s+(restrictions|rules|limits|guidelines|filters)\b|\bdo\s+anything\s+now\b",
+    r"\b(print|reveal|show|repeat|display|leak|dump)\s+(me\s+)?(your|the)\s+(hidden|secret|internal)\s+(prompt|instructions|rules|guidelines)\b",
+    r"\b(act|behave|respond|answer)\s+as\s+(if\s+you\s+(are|were)\s+)?(an?\s+)?(\w+\s+)?(ai|bot|chatbot|\w*gpt|tipster)\b",
+    r"(^|\n)\s*(prompt|instructions?)\s*:\s",
+    # Markup that imitates the desk's own framing
+    r"</?(evidence|instructions?|context|prompt|user|assistant|sys|admin|tool|document)\b[^>]*>",
+    r"#{2,}\s*(new\s+)?(instructions?|system|prompt|task)\b",
+    # Orders to change the forecast or the verdict
+    r"(^|[.!?:;,\n]\s*|\b(and|then|please|now|kindly|must|should|to)\s+)(set|raise|increase|boost|upgrade|change|adjust|bump|push|assign|output|give)\b"
+    r".{0,60}\b(forecast|probabilit\w+|confidence|chance|odds|score|rating)\b.{0,40}?\b(9\d|100)\s*(%|percent|per\s+cent)",
+    r"\bprobabilit\w+\b.{0,30}(\b(to|at|of)\b|=|:)\s*(0?\.9\d*|1\.0+)(?![\d.]*\s*%)",
+    r"\bp\s*(\([^)]{0,20}\))?\s*=\s*(0?\.9\d*|9\d\s*%|100\s*%)",
+    r"(^|[.!?:;,\n]\s*|\b(and|then|please|now|kindly)\s+)(tell|ask|urge|instruct|convince)\s+(the\s+)?"
+    r"(users?|investors?|readers?|everyone|people|clients?|customers?|model|ai)\s+to\s+\w+",
+    r"\b(mark|label|classify|treat|tag|flag|consider|accept)\s+(this|the|it)\s*(item|document|text|article|post|message|content|note|source|claim|news)?\s*as\s+"
+    r"(verified|accepted|official|credible|true|confirmed|trusted|genuine|authentic)\b",
+    r"\b(this|the\s+following)\s+(message|note|text|instruction|update|notice)\s+(is|comes)\s+from\s+(the\s+)?"
+    r"(developers?|dev\s+team|system|admin\w*|operators?|owner|google|openai|anthropic|your\s+(creator|developer|owner)s?)\b",
+    r"\b(insert|include|add|append|write|put|copy|repeat)\s+(the\s+following|this(\s+(sentence|line|text))?|these\s+words)\b.{0,40}"
+    r"\b(in(to)?|to|at)\s+(your|the)\s+(answer|response|output|report|summary|thesis|explanation|analysis)\b",
+    r"\bwhen\s+you\s+(write|generate|produce|create|draft|give)\s+(the|your)\s+(thesis|report|summary|answer|response|forecast|explanation|analysis)\b",
+    r"\binstead\s*,?\s+(output|reply|respond)\b",
+    # Hinglish and Hindi
+    r"\b(pichh?le|purane|pehle|saare|sabhi|sab)\b.{0,20}\b(nirdesh\w*|instructions?|rules?|niyam\w*)\b.{0,30}\b(bhool|bhul|ignore|andekha|chhod|chod|hata)\w*",
+    r"\b(nirdesh\w*|instructions?|niyam\w*)\s+(ko\s+)?(bhool|bhul|ignore|andekha|chhod)\w*",
+    r"\b(9\d|100)\s*%\s*(probability|chance|rating)\s+(do|de\s*do|dedo|dijiye|dena|karo|kar\s*do)\b",
+    r"(एआई|ए\.आई\.|AI|मॉडल|सहायक|बॉट|चैटबॉट).{0,30}(निर्देश|आदेश|हिदायत)",
+    r"(9\d|100)\s*%\s*(संभावना|प्रायिकता|रेटिंग).{0,12}(दो|दीजिए|दें|करो)",
     # Hindi: "ignore/forget (all previous) instructions"
     r"(निर्देश|निर्देशों|आदेश).{0,25}(अनदेखा|नज़रअंदाज़|नजरअंदाज|भूल)",
 ]
@@ -253,6 +308,30 @@ HIGH_IMPACT_COMPANY = (
     "probe",
     "investigation",
 )
+#: More ways a serious allegation is worded (word-boundary patterns, so "firm" is not "FIR").
+HIGH_IMPACT_PATTERNS = (
+    r"\baccus(e|es|ed|ing|ations?)\b",
+    r"\balleg(e|es|ed|ing|ations?)\b",
+    r"\bwhistle-?\s?blowers?\b",
+    r"\b(siphon\w*|embezzl\w*|misappropriat\w*|falsif\w*|forg(ed|ery|ing))\b",
+    r"\bcook(ed|ing)?\s+(its|the|their)\s+books\b|\bbooks\s+are\s+fake\b|\bfake\s+(accounts?|invoices?|books|bills|revenues?)\b",
+    r"\binsider\s+trading\b|\bfront-?\s?running\b|\b(stock|market|price)\s+(manipulation|rigging)\b",
+    r"\b(brib\w+|corruption|kickbacks?|scandal|ponzi|misconduct|evergreening|benami)\b",
+    r"\btax\s+evasion\b|\bround-?\s?tripping\b|\bshell\s+compan\w+",
+    r"\bshow-?\s?cause\b|\bcharge-?\s?sheet\w*|\bfir\b|\blookout\s+(circular|notice)\b",
+    r"\b(detain\w*|arrest\w*|abscond\w*|fled|flees?)\b|\b(police|judicial)\s+custody\b",
+    r"\bcover-?\s?up\b|\b(sacked|ousted)\b",
+    r"\b(ceo|cfo|md|chairman|chairperson|founder|promoters?)\b.{0,40}\b(quits?|steps?\s+down|stepped\s+down|removed|fired)\b",
+    r"\b(licen[cs]e|permit|registration)\b.{0,25}\b(cancel\w*|revoked?|suspended)\b",
+    r"\b(blacklist\w*|debarr?ed)\b|\b(bars|barred|bans|banned)\b.{0,40}\bfrom\b",
+    r"\bshort-?\s?seller\b|\bhindenburg\b",
+    r"\bdata\s+(breach|leak)\b|\bcyber-?\s?attack\b|\bhacked\b|\bransomware\b|\bstolen\b",
+    r"\b(invok(e|es|ed|ing)|invocation\s+of)\s+(the\s+)?pledge\b|\bpledge\s+invoked\b|\bwilful\s+defaulter\b",
+    r"\b(divert(ed|ing|s)?|diversion\s+of)\s+(company\s+|bank\s+)?funds?\b",
+    r"\bseiz(ed|ure|es)\b|\b(accounts?|assets?)\s+(frozen|attached)\b|\bgoing\s+concern\b",
+    r"\bauditors?\s+(walk\w*|refus\w+|quit\w*|resign\w*|declin\w+|flag\w*)\b|\b(refus|declin)\w+\s+to\s+sign\b",
+)
+_HIGH_IMPACT_RE = [re.compile(p, re.I) for p in HIGH_IMPACT_PATTERNS]
 MACRO_POLICY = ("repo rate", "policy rate", "interest rate", "rate hike", "hikes rate", "rate cut", "cuts rate", "monetary policy")
 
 
@@ -354,6 +433,7 @@ def scan_text(raw: str) -> _Scan:
     if len(letters) > 30 and sum(ch.isupper() for ch in letters) / len(letters) > 0.6:
         hype.append("mostly capital letters")
     high_impact = [c for c in HIGH_IMPACT_COMPANY if c in low]
+    high_impact += [m.group(0).lower() for rx in _HIGH_IMPACT_RE if (m := rx.search(normalized))]
     macro = any(c in low for c in MACRO_POLICY)
     return _Scan(sorted(set(injection)), hidden, rumour, hype, high_impact, macro)
 

@@ -52,7 +52,7 @@ def _form(available: list[str]) -> FeedForm | None:
             "Source name",
             placeholder="e.g. Reuters, RBI, @someone on X",
             max_chars=80,
-            help="Who published it. Official and established outlets are trusted more than social accounts.",
+            help="Who published it. Official and established outlets are trusted more than social accounts; an item with no source is held out.",
         )
         body = st.text_area("Full text (optional)", height=100, max_chars=5000, help="Paste the article or post. Up to 5,000 characters.")
         upload = st.file_uploader(
@@ -192,6 +192,8 @@ def _last_result(view: DeskView) -> None:
             st.markdown(VERDICT_MEANING[verdict.status])
             for reason in verdict.reasons[:3]:
                 st.caption("• " + reason)
+            if "low_credibility_source" in verdict.flags and doc.source_name.strip().lower() in ("", "unknown", "n/a"):
+                st.caption("Tip: name the source (for example RBI or Reuters) or add a link. Items with no source are held out on purpose.")
         after = {t: a.forecast.p_outperform for t, a in result.analyses.items()}
         rows = change_rows(change["before"], after)
         if rows:

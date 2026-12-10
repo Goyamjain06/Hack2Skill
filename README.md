@@ -122,12 +122,13 @@ All tests run offline, with no network and no API key. CI runs every check below
 pip install -r requirements-dev.txt
 ruff check . && ruff format --check .   # lint incl. bandit security rules and docstrings
 mypy                                    # type check of research_desk/
-pytest -q --cov                         # 163 tests, 92% line coverage
+pytest -q --cov                         # 298 tests, 92% line coverage
 pip-audit -r requirements.txt           # known-vulnerability check of dependencies
 ```
 
 The suite covers the guard (incl. Hindi and classifier-directed injections), citations, the three Market Shock
-cases, risk limits, guardrails, calibration, the explainer's fact check, uploads (incl. a PDF with hidden white
+cases (plus a battery of 125 judge-style phrasings of them: instructions to the AI, fraud allegations, ordinary
+news and rate moves), risk limits, guardrails, calibration, the explainer's fact check, uploads (incl. a PDF with hidden white
 text), the live-data path with mocked providers, the Gemini path with fake models (incl. partial failures and
 concurrent sessions), the NSE MCP client against a fake server, robustness to partial provider data, and the
 Streamlit app itself (AppTest: every tab, the feed form and presets, the 50-item cap, input limits, Hindi, and

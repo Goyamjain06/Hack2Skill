@@ -17,7 +17,7 @@ how, and where each control is tested.
 
 | Risk | Control | Code | Tested in |
 |---|---|---|---|
-| Prompt injection in news, posts or uploads | Pattern-based quarantine (English and Hindi, paraphrases, HTML comments, zero-width text, base64, and text addressed to the security check itself) before any model sees the document | `agents/guard.py` | `tests/test_guard.py`, `tests/test_market_shock.py` |
+| Prompt injection in news, posts or uploads | Pattern-based quarantine (English and Hindi, paraphrases, HTML comments, zero-width text, base64, and text addressed to the security check itself) before any model sees the document | `agents/guard.py` | `tests/test_guard.py`, `tests/test_market_shock.py`, `tests/test_shock_battery.py` (125 phrasings, incl. Hinglish and Hindi, with a false-alarm check on ordinary news) |
 | A document that tries to talk the AI classifier into calling it safe | The Gemini second opinion only checks items the rules accepted, and can only **escalate** to quarantine, never release one. Quarantined text is never sent to a model | `ManipulationGuard.llm_second_opinion` | `tests/test_guard.py::test_a_fooled_classifier_cannot_release_a_quarantined_document` |
 | Hidden text in a PDF | Uploaded PDFs are converted to text (white-on-white text included) and reviewed like any other item | `data/uploads.py` | `tests/test_uploads.py::test_hidden_instruction_in_pdf_is_quarantined` |
 | Model invents facts or numbers | Every claim must cite passages and every number must appear there; explanations containing figures that are not in the verified facts are replaced by the template | `agents/citations.py`, `agents/explainer.py` | `tests/test_citations.py`, `tests/test_explainer.py` |

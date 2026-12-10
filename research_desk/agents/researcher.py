@@ -166,21 +166,66 @@ def news_type(doc: Document) -> str:
     return "substantive"
 
 
+_RATE = r"(?:repo|policy|interest|benchmark|key)(?:\s+(?:repo|policy|lending|interest))?\s+rates?"
+#: A commercial bank changing its own product rates ("SBI hikes lending rates") is not a policy move.
+_BANK_PRODUCT_RATE = re.compile(r"(?<!key )\b(?:deposit|fd|fixed\s+deposit|lending|loan|mclr|eblr|savings|home\s+loan)\s+rates?\b", re.I)
+#: The central bank named as the one acting, e.g. "RBI ...", "Reserve Bank of India ...", "MPC ...".
+_CB_SUBJECT = r"\b(?:rbi|reserve\s+bank(?:\s+of\s+india)?|mpc|monetary\s+policy\s+committee|central\s+bank)\b"
+_UP = r"(?:hike[sd]?|rais(?:e|es|ed|ing)|increas(?:e|es|ed|ing))"
+_DOWN = r"(?:cuts?|reduc(?:e|es|ed|ing)|lower(?:s|ed|ing)?|slash(?:es|ed)?|trim(?:s|med)?)"
 _HIKE = re.compile(
-    r"\b(hike[sd]?|rais(e|es|ed|ing)|increas(e|es|ed|ing))\b.{0,50}\b(repo|policy|interest|benchmark|key)\s+rates?"
-    r"|\b(repo|policy|interest|benchmark|key)\s+rates?\b.{0,40}\b(hike|raise|increase|up\s+by)",
+    rf"\b{_UP}\b.{{0,50}}\b{_RATE}"
+    rf"|\b{_RATE}\b.{{0,40}}\b(?:hike|raise|increase|up\s+by)"
+    rf"|{_CB_SUBJECT}.{{0,60}}\b{_UP}\b.{{0,30}}\b(?:rates?|bps|basis)\b"  # "RBI hikes rates by 50 bps"
+    rf"|{_CB_SUBJECT}.{{0,80}}\brate\s+(?:hike|increase)\b",  # "RBI delivers surprise 50 bps rate hike"
     re.I,
 )
 _CUT = re.compile(
-    r"\b(cut[s]?|reduc(e|es|ed|ing)|lower(s|ed|ing)?|slash(es|ed)?)\b.{0,50}\b(repo|policy|interest|benchmark|key)\s+rates?"
-    r"|\b(repo|policy|interest|benchmark|key)\s+rates?\b.{0,40}\b(cut|reduc|lower)",
+    rf"\b{_DOWN}\b.{{0,50}}\b{_RATE}"
+    rf"|\b{_RATE}\b.{{0,40}}\b(?:cut|reduc|lower)"
+    rf"|{_CB_SUBJECT}.{{0,60}}\b{_DOWN}\b.{{0,30}}\b(?:rates?|bps|basis)\b"
+    rf"|{_CB_SUBJECT}.{{0,80}}\brate\s+(?:cut|reduction)\b",
     re.I,
 )
 _HOLD = re.compile(r"\b(keeps?|kept|holds?|held|unchanged|status quo|pause[sd]?)\b", re.I)
+#: A move that has not happened: "RBI may hike", "RBI likely to cut", "RBI to raise rates tomorrow".
+_PROSPECTIVE = re.compile(
+    rf"{_CB_SUBJECT}.{{0,40}}\b(?:may|might|could|likely|unlikely|expected|seen|set|poised|tipped|will|would|should|to)\s+"
+    rf"(?:not\s+)?(?:to\s+)?(?:{_UP}|{_DOWN}|hold|keep|pause)\b",
+    re.I,
+)
 _BPS = re.compile(r"(\d{1,3})\s*(?:bps|bp|basis\s+points?)", re.I)
 _PCT_POINTS = re.compile(r"\bby\s+(0?\.\d+|\d(?:\.\d+)?)\s*(?:%|percent|percentage\s+points?)", re.I)
+_FROM_TO = re.compile(
+    r"\bfrom\s+(\d+(?:\.\d+)?)\s*%?\s+to\s+(\d+(?:\.\d+)?)\s*%|\bto\s+(\d+(?:\.\d+)?)\s*%\s+from\s+(\d+(?:\.\d+)?)\s*%", re.I
+)
+#: Sizes written in words, in basis points.
+_WORD_SIZES = (
+    (re.compile(r"\bthree[- ]quarters?\b.{0,25}\bpoints?\b", re.I), 75),
+    (re.compile(r"\bhalf\b.{0,25}\bpoints?\b|\bhalf[- ]point\b", re.I), 50),
+    (re.compile(r"\bquarter\b.{0,25}\bpoints?\b|\bquarter[- ]point\b", re.I), 25),
+    (re.compile(r"\b(?:one|a\s+full|a)\s+percentage\s+point\b", re.I), 100),
+)
 _CENTRAL_BANK = re.compile(r"\b(rbi|reserve bank|central bank|repo|mpc|monetary policy|policy rate)\b", re.I)
 _INDIA = re.compile(r"\b(rbi|reserve bank of india|india|indian)\b", re.I)
+
+
+def rate_move_bps(text: str) -> int:
+    """Size of a policy-rate move in basis points: "50 bps", "0.5 percentage point", "half a point", "from 6.5% to 7%"."""
+    m = _BPS.search(text)
+    if m:
+        return int(m.group(1))
+    pm = _PCT_POINTS.search(text)
+    if pm:
+        return int(round(float(pm.group(1)) * 100))
+    for pattern, bps in _WORD_SIZES:
+        if pattern.search(text):
+            return bps
+    ft = _FROM_TO.search(text)
+    if ft:
+        first, second = (ft.group(1), ft.group(2)) if ft.group(1) else (ft.group(3), ft.group(4))
+        return int(round(abs(float(first) - float(second)) * 100))
+    return 25
 
 
 def _age_days(doc: Document) -> float:
@@ -197,7 +242,8 @@ def extract_macro_events(store: DocumentStore, verdicts: dict[str, GuardVerdict]
 
     The passage itself must talk about the central bank / policy rate (so a bank
     raising *deposit* rates is not mistaken for an RBI hike), and the document
-    must be about India (so a US Fed move is ignored). Older events get less
+    must be about India (so a US Fed move is ignored). Expectations ("RBI may
+    cut", "RBI likely to hike") are not events. Older events get less
     weight because markets price news in quickly (half-life 7 days).
     """
     found: dict[tuple[str, int], MacroEvent] = {}
@@ -213,17 +259,13 @@ def extract_macro_events(store: DocumentStore, verdicts: dict[str, GuardVerdict]
                 continue
             hike, cut = _HIKE.search(text), _CUT.search(text)
             if not (hike or cut) or (_HOLD.search(text) and not _BPS.search(text)):
-                continue
+                continue  # no move, or a hold
+            if _PROSPECTIVE.search(text) or _BANK_PRODUCT_RATE.search(text):
+                continue  # only an expectation ("RBI may cut ..."), or a bank's own lending/deposit rates
             kind = "rate_hike" if hike and not cut else "rate_cut" if cut and not hike else None
             if kind is None:
                 continue
-            m = _BPS.search(text)
-            if m:
-                bps = int(m.group(1))
-            else:
-                pm = _PCT_POINTS.search(text)
-                bps = int(round(float(pm.group(1)) * 100)) if pm else 25
-            bps = max(5, min(bps, 200))
+            bps = max(5, min(rate_move_bps(text), 200))
             age = _age_days(doc)
             event = MacroEvent(
                 kind, bps, doc.doc_id, passage.passage_id, verdict.status, text[:200], 0.5 ** (age / MACRO_HALF_LIFE_DAYS), age
