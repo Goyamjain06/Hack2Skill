@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+import pandas as pd
+
 from research_desk.config import BENCHMARK_NAME, symbol
 from research_desk.models import Forecast, Status
 
@@ -110,3 +112,16 @@ def calibration_summary(bins: Iterable[Mapping[str, Any]]) -> str:
         f"(forecast {float(first['p_mean']) * 100:.0f}%); in the strongest ({last['bucket']}) "
         f"{float(last['observed']) * 100:.0f}% did (forecast {float(last['p_mean']) * 100:.0f}%)."
     )
+
+
+def performance_summary(rebased: pd.DataFrame) -> str:
+    """Sentence comparing the stock's return with the index over the charted period (both rebased to 100)."""
+    if rebased.empty:
+        return "Not enough price history to draw this chart."
+    returns = [f"{name} {float(rebased[name].iloc[-1]) - 100:+.1f}%" for name in rebased.columns]
+    text = f"Over the last {len(rebased)} trading days: " + " versus ".join(returns) + "."
+    if len(rebased.columns) > 1:
+        first, second = rebased.columns[0], rebased.columns[1]
+        gap = float(rebased[first].iloc[-1]) - float(rebased[second].iloc[-1])
+        text += f" {first} is {'ahead of' if gap >= 0 else 'behind'} the index by {abs(gap):.1f} points."
+    return text

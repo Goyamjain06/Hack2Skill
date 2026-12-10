@@ -133,9 +133,9 @@ def _review(view: DeskView) -> None:
     result, counts = view.result, view.guard_counts
     st.subheader("Feed review by the Manipulation Guard")
     g = st.columns(3)
-    g[0].metric("Accepted", counts[Status.ACCEPTED])
-    g[1].metric("Held out", counts[Status.UNVERIFIED])
-    g[2].metric("Quarantined", counts[Status.QUARANTINED])
+    g[0].metric("Accepted", counts[Status.ACCEPTED], border=True)
+    g[1].metric("Held out", counts[Status.UNVERIFIED], border=True)
+    g[2].metric("Quarantined", counts[Status.QUARANTINED], border=True)
     show = st.radio("Show", SHOW_OPTIONS, horizontal=True, help="Filter the list of reviewed documents.")
     docs = result.store.documents
     if show == SHOW_OPTIONS[0]:

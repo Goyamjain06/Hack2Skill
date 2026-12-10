@@ -19,10 +19,10 @@ def render(view: DeskView) -> None:
         "average squared gap between the forecast probability and what happened (lower is better; always saying 50% scores 0.250)."
     )
     k = st.columns(4)
-    k[0].metric("Brier score (out-of-sample)", f"{cal.brier_model:.4f}", help="Lower is better.")
-    k[1].metric("Coin-flip Brier", f"{cal.brier_coinflip:.4f}", help="Score of always forecasting 50%.")
-    k[2].metric("Skill vs coin flip", f"{cal.skill * 100:+.1f}%", help="Positive means better than a coin flip.")
-    k[3].metric("Shrinkage k", f"{cal.k:.2f}", help="0 = always 50%; 1 = raw signal")
+    k[0].metric("Brier score (out-of-sample)", f"{cal.brier_model:.4f}", help="Lower is better.", border=True)
+    k[1].metric("Coin-flip Brier", f"{cal.brier_coinflip:.4f}", help="Score of always forecasting 50%.", border=True)
+    k[2].metric("Skill vs coin flip", f"{cal.skill * 100:+.1f}%", help="Positive means better than a coin flip.", border=True)
+    k[3].metric("Shrinkage k", f"{cal.k:.2f}", help="0 = always 50%; 1 = raw signal", border=True)
     st.caption(f"{cal.note} Train samples: {cal.n_train}, test samples: {cal.n_test}, directional hit rate: {cal.hit_rate:.0%}.")
     if not cal.bins:
         return

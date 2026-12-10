@@ -58,10 +58,12 @@ def render(view: DeskView) -> None:
     """Draw the Desk tab."""
     result, counts = view.result, view.guard_counts
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Stocks covered", len(result.analyses))
-    c2.metric("Citation faithfulness", pct(result.citation_faithfulness), help="Share of agent claims that passed source checks.")
-    c3.metric("Items held out", counts[Status.UNVERIFIED], help="Rumours, hype, unverified allegations")
-    c4.metric("Attacks quarantined", counts[Status.QUARANTINED], help="Documents with hidden instructions for AI")
+    c1.metric("Stocks covered", len(result.analyses), border=True)
+    c2.metric(
+        "Citation faithfulness", pct(result.citation_faithfulness), help="Share of agent claims that passed source checks.", border=True
+    )
+    c3.metric("Items held out", counts[Status.UNVERIFIED], help="Rumours, hype, unverified allegations", border=True)
+    c4.metric("Attacks quarantined", counts[Status.QUARANTINED], help="Documents with hidden instructions for AI", border=True)
 
     _what_changed(view)
 

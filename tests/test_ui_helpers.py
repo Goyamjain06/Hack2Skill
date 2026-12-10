@@ -3,9 +3,11 @@
 import json
 import re
 
+import pandas as pd
 import pytest
 
 from research_desk.models import Status
+from research_desk.ui.charts import price_chart, rebased_prices
 from research_desk.ui.speech import js_string, speakable, speech_widget_html
 from research_desk.ui.summaries import (
     calibration_summary,
@@ -15,6 +17,7 @@ from research_desk.ui.summaries import (
     guard_counts,
     judge_steps,
     pct,
+    performance_summary,
     sector_summary,
 )
 
@@ -98,3 +101,26 @@ def test_widget_is_accessible_and_uses_the_right_voice(lang, voice, html_lang):
 
 def test_speakable_strips_markdown():
     assert speakable("**Bold** _it_ ⚠️ `code` # h") == "Bold it  code  h"
+
+
+# --- price chart ---------------------------------------------------------------
+def test_price_chart_rebases_stock_and_index_to_100():
+    days = pd.date_range("2026-06-01", periods=4, freq="B")
+    prices = pd.DataFrame({"TCS.NS": [200.0, 210.0, None, 220.0], "^NSEI": [1000.0, 1010.0, 1020.0, 1050.0]}, index=days)
+    rebased = rebased_prices(prices, "TCS.NS")
+    assert list(rebased.columns) == ["TCS", "NIFTY 50"]
+    assert rebased.iloc[0].tolist() == [100.0, 100.0]
+    assert rebased.iloc[-1].round(1).tolist() == [110.0, 105.0]
+    assert performance_summary(rebased) == (
+        "Over the last 3 trading days: TCS +10.0% versus NIFTY 50 +5.0%. TCS is ahead of the index by 5.0 points."
+    )
+    spec = price_chart(rebased).to_dict()
+    assert spec["encoding"]["strokeDash"]["field"] == "Series"  # the index line is dashed, not only a different colour
+
+
+def test_price_chart_handles_missing_history():
+    empty = rebased_prices(pd.DataFrame({"^NSEI": [1.0, 2.0]}), "TCS.NS")
+    assert empty.empty
+    assert performance_summary(empty) == "Not enough price history to draw this chart."
+    one_day = rebased_prices(pd.DataFrame({"TCS.NS": [5.0], "^NSEI": [1.0]}), "TCS.NS")
+    assert one_day.empty

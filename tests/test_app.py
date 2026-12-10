@@ -68,6 +68,7 @@ def test_every_tab_renders_offline(app):
     assert "SYNTHETIC TEST DATA" in body  # offline mode is clearly labelled
     for heading in (
         "Forecasts: probability of beating the NIFTY 50 over the next 4 weeks",
+        "Price vs NIFTY 50: last 6 months",
         "How the judge got there",
         "The debate",
         "Feed review by the Manipulation Guard",

@@ -10,7 +10,9 @@ from research_desk.ui.state import DeskView
 from research_desk.ui.summaries import pct
 from research_desk.ui.text import INTRO
 
-DATA_CHIP = {"live": "🟢 Live NSE data", "live-cached": "🟠 Last live fetch (cached)"}
+#: Badge colour and label for each data mode.
+DATA_BADGE = {"live": ("green", "🟢 Live NSE data"), "live-cached": ("orange", "🟠 Last live fetch (cached)")}
+SYNTHETIC_BADGE = ("red", "🔴 Synthetic test data")
 
 
 def render_header(view: DeskView) -> None:
@@ -37,8 +39,9 @@ def render_header(view: DeskView) -> None:
     else:
         engine_chip = "⚙️ Rule-based agents"
     counts = view.guard_counts
+    data_colour, data_label = DATA_BADGE.get(snapshot.mode, SYNTHETIC_BADGE)
     st.markdown(
-        f"{DATA_CHIP.get(snapshot.mode, '🔴 Synthetic test data')} &nbsp;·&nbsp; {engine_chip} &nbsp;·&nbsp; "
-        f"🛡️ {counts[Status.UNVERIFIED]} held out, {counts[Status.QUARANTINED]} quarantined &nbsp;·&nbsp; "
-        f"📎 {pct(view.result.citation_faithfulness)} of claims passed source checks"
+        f":{data_colour}-badge[{data_label}] :blue-badge[{engine_chip}] "
+        f":orange-badge[🛡️ {counts[Status.UNVERIFIED]} held out · {counts[Status.QUARANTINED]} quarantined] "
+        f":violet-badge[📎 {pct(view.result.citation_faithfulness)} of claims passed source checks]"
     )

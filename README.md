@@ -122,7 +122,7 @@ All tests run offline, with no network and no API key. CI runs every check below
 pip install -r requirements-dev.txt
 ruff check . && ruff format --check .   # lint incl. bandit security rules and docstrings
 mypy                                    # type check of research_desk/
-pytest -q --cov                         # 151 tests, 91% line coverage
+pytest -q --cov                         # 153 tests, 91% line coverage
 pip-audit -r requirements.txt           # known-vulnerability check of dependencies
 ```
 

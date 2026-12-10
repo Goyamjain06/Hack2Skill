@@ -17,13 +17,19 @@ from research_desk.ui.summaries import pct, sector_summary
 
 def _metrics(pf: Portfolio) -> None:
     m = st.columns(4)
-    m[0].metric("Invested", pct(pf.gross_exposure), help="Share of the virtual capital in paper positions.")
-    m[1].metric("Cash", f"INR {pf.cash_inr:,.0f}", help="At least 10% always stays in cash.")
-    m[2].metric("Expected volatility (yr)", pct(pf.metrics.get("expected_volatility", 0.0)), help="Typical yearly swing of the portfolio.")
+    m[0].metric("Invested", pct(pf.gross_exposure), help="Share of the virtual capital in paper positions.", border=True)
+    m[1].metric("Cash", f"INR {pf.cash_inr:,.0f}", help="At least 10% always stays in cash.", border=True)
+    m[2].metric(
+        "Expected volatility (yr)",
+        pct(pf.metrics.get("expected_volatility", 0.0)),
+        help="Typical yearly swing of the portfolio.",
+        border=True,
+    )
     m[3].metric(
         "Historical Sharpe (1y)",
         f"{pf.metrics.get('hist_sharpe_1y', 0.0):.2f}",
         help=f"{BENCHMARK_NAME}: {pf.metrics.get('benchmark_sharpe_1y', 0.0):.2f}. In-sample replay, not a prediction.",
+        border=True,
     )
 
 
