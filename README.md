@@ -44,7 +44,7 @@ Judges can **add any item to the feed and re-run the whole analysis live**: type
 | 03 | Commits to a forecast | `p = quant base rate + capped debate adjustment + capped macro adjustment`, clipped to 30–70%. Because the target is *relative* to the index, the quant trend signal is measured against the index, and evidence and macro adjustments are centred across the stocks covered: upbeat coverage of every large cap, or a hike that hits the whole market, doesn't tilt any single call. The quant signal's shrinkage is chosen by a walk-forward backtest and scored with the **Brier score** against a coin flip | `forecasting.py`, `agents/judge.py` | `test_forecasting.py`, `test_market_shock.py::test_probabilities_always_bounded` |
 | 04 | Cites everything | The Citation Verifier rejects a claim if it has no citation, cites a passage that doesn't exist, cites a held-out source, uses a number missing from the passage, or barely overlaps with the passage. Rejected claims are shown with the reason. Gemini explanations are fact-checked too: a figure that is not in the verified facts sends the desk back to its template | `agents/citations.py`, `agents/explainer.py` | `test_citations.py` (9 cases incl. hallucinated numbers), `test_explainer.py` |
 | 05 | Rejects manipulation | Prompt-injection quarantine (explicit and paraphrased English/Hindi instructions, HTML comments, zero-width characters, base64 payloads, text addressed to the security check, hidden text in PDFs, plus a Gemini second-opinion classifier on live-added items that can only escalate), rumour and hype filters, near-duplicate coordination detection, source credibility tiers, and a **verify-first rule**: allegations like fraud or raids need an exchange filing or independent credible confirmation | `agents/guard.py`, `data/uploads.py` | `test_guard.py`, `test_market_shock.py`, `test_uploads.py` |
-| 06 | Manages risk | Size = edge ÷ volatility. Max 15% per stock, max 35% per sector, at least 10% cash. Stress tests: 10% market crash, +50 bps RBI hike, 30% single-stock blow-up, worst 20-day replay. Exposure is scaled down until every stress loss fits a 10% budget. Paper stop-losses | `agents/risk.py` | `test_risk_and_guardrails.py`, `test_robustness.py` (gappy and short price histories) |
+| 06 | Manages risk | Size = edge ÷ volatility. Max 15% per stock, max 35% per sector, at least 10% cash. Stress tests: 10% market crash, +50 bps RBI hike, 30% single-stock blow-up, worst 20-day replay. Exposure is scaled down until every stress loss fits a 10% budget. Paper stop-losses. A walk-forward replay of the last 60 trading days shows the plan's value against the index, its worst fall and the stop-losses hit | `agents/risk.py`, `backtest.py` | `test_risk_and_guardrails.py`, `test_robustness.py` (gappy and short price histories), `test_backtest.py` (no look-ahead, stop-loss, cash when there is no edge) |
 | 07 | Explains simply | Plain-language English and Hindi (Devanagari). Browser text-to-speech in `en-IN` / `hi-IN` with keyboard-operable buttons | `agents/explainer.py`, `ui/speech.py` | `test_explainer.py`, `test_ui_helpers.py`, `test_app.py::test_hindi_explanation` |
 | 08 | Guardrails | Disclaimer on every explanation. Advice and certainty language is rewritten ("guaranteed", "buy now", "strong buy", …) without corrupting historical figures. Paper trades only | `agents/guardrails.py` | `test_guardrails.py`, `test_risk_and_guardrails.py` |
 | — | Judges add items and re-run live | Per-session live feed (form, paste, `.txt`/`.pdf` upload, one-click presets) with a "What changed" table | `ui/tab_feed.py`, `ui/state.py` | `test_app.py` (Streamlit AppTest: every tab, form, presets, 50-item cap, input limits, 0–3 stocks) |
@@ -122,7 +122,7 @@ All tests run offline, with no network and no API key. CI runs every check below
 pip install -r requirements-dev.txt
 ruff check . && ruff format --check .   # lint incl. bandit security rules and docstrings
 mypy                                    # type check of research_desk/
-pytest -q --cov                         # 153 tests, 91% line coverage
+pytest -q --cov                         # 160 tests, 92% line coverage
 pip-audit -r requirements.txt           # known-vulnerability check of dependencies
 ```
 
@@ -157,6 +157,7 @@ research_desk/
   config.py                 universe, thresholds, risk limits, sector sensitivities, disclaimers
   models.py                 typed data structures
   forecasting.py            quant signal + walk-forward calibration (Brier)
+  backtest.py               walk-forward replay of the plan (value vs index, drawdown, stop-losses)
   pipeline.py               orchestrator + live feed items
   scenarios.py              Market Shock test items
   data/                     yfinance, news/RSS/NSE/RBI fetchers, NSE MCP client, uploads, passage store, fixtures
@@ -174,8 +175,10 @@ SECURITY.md                 threat model, controls and where each is tested
 - News coverage depends on free RSS feeds. NSE often blocks requests from cloud hosts.
 - Historical Sharpe ratio and drawdown are in-sample replays of today's weights, not predictions.
 - The 10% drawdown limit is enforced as a **stress-test budget** (exposure is scaled down until every stress
-  loss fits it) plus an 8% paper stop-loss per position. The portfolio is rebuilt on every run; there is no
-  day-by-day P&L tracking or backtest of the stop-loss rule.
+  loss fits it) plus an 8% paper stop-loss per position. The Paper portfolio tab also shows a **walk-forward
+  replay of the last 60 trading days** (value against the NIFTY 50, worst fall, stop-losses hit). The replay uses
+  the quant forecast only, because past news and debates are not stored, ignores trading costs and covers just
+  three holding periods, so it shows how the risk rules behave, not that the desk can beat the market.
 - The Gemini usage counter in the sidebar covers the whole app (all visitors), not one session.
 
 ## Team

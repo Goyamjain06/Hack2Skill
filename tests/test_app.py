@@ -73,6 +73,7 @@ def test_every_tab_renders_offline(app):
         "The debate",
         "Feed review by the Manipulation Guard",
         "Stress tests",
+        "Replay: this plan over the last 60 trading days",
     ):
         assert heading in body, heading
     assert metric(app, "Stocks covered") == "12"

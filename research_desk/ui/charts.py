@@ -125,7 +125,7 @@ def price_chart(rebased: pd.DataFrame) -> alt.Chart:
         alt.Chart(long)
         .mark_line(strokeWidth=2.5)
         .encode(
-            x=alt.X("Date:T", title=None),
+            x=alt.X("Date:T", title=None, axis=alt.Axis(format="%d %b", labelOverlap=True)),
             y=alt.Y("Value:Q", title="Value of 100 invested at the start", scale=alt.Scale(zero=False)),
             color=alt.Color("Series:N", scale=alt.Scale(domain=names, range=[BLUE, VERMILLION][: len(names)]), legend=legend),
             strokeDash=alt.StrokeDash("Series:N", scale=alt.Scale(domain=names, range=[[1, 0], [6, 4]][: len(names)]), legend=legend),

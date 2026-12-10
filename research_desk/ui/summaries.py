@@ -11,6 +11,7 @@ from typing import Any
 
 import pandas as pd
 
+from research_desk.backtest import PlanReplay
 from research_desk.config import BENCHMARK_NAME, symbol
 from research_desk.models import Forecast, Status
 
@@ -124,4 +125,22 @@ def performance_summary(rebased: pd.DataFrame) -> str:
         first, second = rebased.columns[0], rebased.columns[1]
         gap = float(rebased[first].iloc[-1]) - float(rebased[second].iloc[-1])
         text += f" {first} is {'ahead of' if gap >= 0 else 'behind'} the index by {abs(gap):.1f} points."
+    return text
+
+
+def replay_summary(replay: PlanReplay, drawdown_limit: float) -> str:
+    """Sentences describing how the replayed plan did against the index, its worst fall and its stop-losses."""
+    days = len(replay.dates) - 1
+    side = "inside" if replay.max_drawdown <= drawdown_limit else "above"
+    stops = len(replay.stops)
+    text = (
+        f"Over the last {days} trading days the paper plan returned {pct(replay.plan_return, signed=True)} versus "
+        f"{pct(replay.benchmark_return, signed=True)} for the {BENCHMARK_NAME}. Its worst peak-to-trough fall was "
+        f"{replay.max_drawdown * 100:.1f}%, {side} the {drawdown_limit:.0%} limit. "
+        f"{stops} stop-loss{'' if stops == 1 else 'es'} {'was' if stops == 1 else 'were'} hit."
+    )
+    if replay.n_calls:
+        text += f" Of {replay.n_calls} four-week calls in the replay, {replay.n_right} were right ({replay.hit_rate:.0%})."
+    else:
+        text += " The desk made no directional call, so the plan stayed in cash."
     return text

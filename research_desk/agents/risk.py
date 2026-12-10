@@ -58,7 +58,7 @@ def aligned_returns(prices: pd.DataFrame, cols: list[str], lookback: int) -> pd.
     return rets.dropna(how="all").fillna(0.0).tail(lookback)
 
 
-def _cap_weights(raw: dict[str, float], sectors: dict[str, str], limits: RiskLimits) -> dict[str, float]:
+def cap_weights(raw: dict[str, float], sectors: dict[str, str], limits: RiskLimits) -> dict[str, float]:
     """Scale to gross target, then iteratively enforce stock and sector caps."""
     total = sum(raw.values())
     if total <= 0:
@@ -137,19 +137,22 @@ class RiskManager:
             log.info("Historical replay skipped: only %d usable days of returns", len(rets))
         return results
 
-    def build(self, forecasts: list[Forecast], prices: pd.DataFrame, features: dict[str, dict]) -> Portfolio:
-        """Size positions, enforce limits, stress-test and scale down until every stress loss fits."""
-        lim = self.limits
-        notes: list[str] = []
-        sectors = {f.ticker: f.sector for f in forecasts}
-        vols = {f.ticker: max(float(features.get(f.ticker, {}).get("vol_1y") or 0.25), 0.10) for f in forecasts}
-        betas = {f.ticker: float(features.get(f.ticker, {}).get("beta_1y") or 1.0) for f in forecasts}
-        candidates = {f.ticker: (f.p_outperform - 0.5) / vols[f.ticker] for f in forecasts if f.p_outperform - 0.5 >= lim.min_edge}
-        skipped = [symbol(f.ticker) for f in forecasts if f.ticker not in candidates]
-        if skipped:
-            notes.append(f"Not held (P(beat) below {0.5 + lim.min_edge:.0%}): {', '.join(skipped)}.")
-        weights = _cap_weights(candidates, sectors, lim)
+    def target_weights(
+        self,
+        probabilities: dict[str, float],
+        sectors: dict[str, str],
+        vols: dict[str, float],
+        betas: dict[str, float],
+        prices: pd.DataFrame,
+    ) -> tuple[dict[str, float], list[StressResult], float]:
+        """Weights from edge ÷ volatility within the caps, scaled down until every stress loss fits the budget.
 
+        Returns ``(weights, stress results, scale applied)``. Used for today's
+        portfolio and for the historical replay, so both follow the same rules.
+        """
+        lim = self.limits
+        candidates = {t: (p - 0.5) / vols[t] for t, p in probabilities.items() if p - 0.5 >= lim.min_edge}
+        weights = cap_weights(candidates, sectors, lim)
         stress = self.stress_tests(weights, sectors, betas, prices)
         total_scale = 1.0
         for _ in range(6):  # historical replay compounds, so iterate to convergence
@@ -160,6 +163,20 @@ class RiskManager:
             total_scale *= scale
             weights = {t: w * scale for t, w in weights.items()}
             stress = self.stress_tests(weights, sectors, betas, prices)
+        return weights, stress, total_scale
+
+    def build(self, forecasts: list[Forecast], prices: pd.DataFrame, features: dict[str, dict]) -> Portfolio:
+        """Size positions, enforce limits, stress-test and scale down until every stress loss fits."""
+        lim = self.limits
+        notes: list[str] = []
+        sectors = {f.ticker: f.sector for f in forecasts}
+        vols = {f.ticker: max(float(features.get(f.ticker, {}).get("vol_1y") or 0.25), 0.10) for f in forecasts}
+        betas = {f.ticker: float(features.get(f.ticker, {}).get("beta_1y") or 1.0) for f in forecasts}
+        probabilities = {f.ticker: f.p_outperform for f in forecasts}
+        weights, stress, total_scale = self.target_weights(probabilities, sectors, vols, betas, prices)
+        skipped = [symbol(f.ticker) for f in forecasts if f.p_outperform - 0.5 < lim.min_edge]
+        if skipped:
+            notes.append(f"Not held (P(beat) below {0.5 + lim.min_edge:.0%}): {', '.join(skipped)}.")
         if total_scale < 1.0:
             notes.append(f"Exposure scaled to {total_scale:.0%} so the worst stress loss fits the {lim.max_drawdown:.0%} drawdown budget.")
 

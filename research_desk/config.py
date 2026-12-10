@@ -176,6 +176,8 @@ METRICS_LOOKBACK_DAYS = 252
 REPLAY_LOOKBACK_DAYS = 504
 #: Window length of the historical stress test (about four weeks).
 REPLAY_WINDOW_DAYS = 20
+#: Trading days covered by the walk-forward replay of the plan (three 20-day holding periods).
+PLAN_REPLAY_DAYS = 60
 #: Fewer usable days than this and portfolio metrics are reported as unavailable.
 MIN_METRIC_DAYS = 20
 
