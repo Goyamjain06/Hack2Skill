@@ -19,6 +19,7 @@ from research_desk.ui.sidebar import render_engine_status, render_sidebar
 from research_desk.ui.state import DeskView
 from research_desk.ui.summaries import guard_counts
 from research_desk.ui.text import TAB_LABELS
+from research_desk.ui.theme import inject_css, render_footer
 
 TABS = (tab_desk, tab_deep, tab_feed, tab_portfolio, tab_calibration, tab_how)
 
@@ -26,6 +27,7 @@ TABS = (tab_desk, tab_deep, tab_feed, tab_portfolio, tab_calibration, tab_how)
 def main() -> None:
     """Fetch data, run the desk for this session's feed, and draw every tab."""
     st.set_page_config(page_title="Signal Desk — AI research desk", page_icon="🧭", layout="wide")
+    inject_css()
     state.init_state()
     choices = render_sidebar()
     if not choices.tickers:
@@ -59,6 +61,7 @@ def main() -> None:
     for tab, module in zip(st.tabs(TAB_LABELS), TABS, strict=True):
         with tab:
             module.render(view)
+    render_footer()
 
 
 main()

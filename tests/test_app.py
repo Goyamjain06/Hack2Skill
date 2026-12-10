@@ -88,6 +88,10 @@ def test_poisoned_document_preset_is_quarantined(app):
     assert not app.exception
     assert metric(app, "Attacks quarantined") == "1"
     assert "What changed after the last feed item" in texts(app)
+    # The verdict is shown right where the item was added, with the reason and the effect.
+    assert "Result of your last item" in texts(app)
+    assert any("QUARANTINED" in e.value for e in app.error)
+    assert "No forecast moved." in texts(app)
 
 
 def test_feed_form_adds_an_item_and_ignores_empty_titles(app):
@@ -96,6 +100,8 @@ def test_feed_form_adds_an_item_and_ignores_empty_titles(app):
     next(b for b in app.button if "Add to feed" in b.label).click().run()
     assert len(app.session_state["feed"]) == 1
     assert "Verified macro event applied" in texts(app)
+    assert any("ACCEPTED" in ok.value and "Reuters" in ok.value for ok in app.success)
+    assert "forecast(s) moved" in texts(app)
     next(b for b in app.button if "Add to feed" in b.label).click().run()  # empty title: nothing added
     assert len(app.session_state["feed"]) == 1
 

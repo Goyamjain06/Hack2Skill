@@ -15,12 +15,6 @@ AGENT_ICON = {"Bull": "🐂", "Bear": "🐻", "Skeptic": "🧐"}
 
 TAB_LABELS = ["📊 Desk", "🔎 Deep dive & debate", "🛡️ Live feed & Market Shock", "💼 Paper portfolio", "📈 Calibration", "ℹ️ How it works"]
 
-INTRO = (
-    "**An AI research desk that is right, sourced and hard to fool** — built for first-time Indian investors. "
-    "Every claim links to its source, every forecast is a testable probability, and rumours, hype and hidden "
-    "instructions are kept out."
-)
-
 GLOSSARY_EN = """
 - **NIFTY 50**: an index that tracks India's 50 biggest listed companies. "Beating the NIFTY" means a stock rose more
   (or fell less) than this basket over the same period.

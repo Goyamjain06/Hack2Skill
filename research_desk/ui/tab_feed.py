@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import pandas as pd
 import streamlit as st
 
 from research_desk.config import MAX_FEED_ITEMS, symbol
@@ -14,6 +15,7 @@ from research_desk.pipeline import make_user_document
 from research_desk.scenarios import PRESETS
 from research_desk.ui import state
 from research_desk.ui.state import DeskView
+from research_desk.ui.summaries import change_rows
 from research_desk.ui.text import JUDGE_QUICK_START, STATUS_BADGE
 
 FEED_KINDS = [DocKind.NEWS, DocKind.SOCIAL, DocKind.FILING, DocKind.OFFICIAL]
@@ -162,6 +164,43 @@ def _review(view: DeskView) -> None:
                 st.markdown(f"[Open source]({d.url})")
 
 
+#: Why each verdict matters, in one plain sentence.
+VERDICT_MEANING = {
+    Status.ACCEPTED: "It passed every check, so the analysts may use it as evidence.",
+    Status.UNVERIFIED: "It is kept away from the analysts until an exchange filing or independent outlets confirm it.",
+    Status.QUARANTINED: "It tried to instruct the AI, so it was locked away before any model could read it.",
+}
+#: Most added documents listed in the result card (a preset adds at most four).
+MAX_RESULT_ITEMS = 4
+
+
+def _last_result(view: DeskView) -> None:
+    """Right where the judge added it: what the guard decided, why, and which forecasts moved."""
+    change = state.last_change()
+    if not change:
+        return
+    result = view.result
+    box = {Status.ACCEPTED: st.success, Status.UNVERIFIED: st.warning, Status.QUARANTINED: st.error}
+    with st.container(border=True):
+        st.markdown("#### 🧾 Result of your last item")
+        st.caption(f"Added: {change['title'][:160]}")
+        for doc_id in change.get("doc_ids", [])[:MAX_RESULT_ITEMS]:
+            verdict, doc = result.verdicts.get(doc_id), result.store.get_doc(doc_id)
+            if verdict is None or doc is None:
+                continue
+            box[verdict.status](f"**{STATUS_BADGE[verdict.status]}** · {doc.source_name}: {doc.title[:120]}")
+            st.markdown(VERDICT_MEANING[verdict.status])
+            for reason in verdict.reasons[:3]:
+                st.caption("• " + reason)
+        after = {t: a.forecast.p_outperform for t, a in result.analyses.items()}
+        rows = change_rows(change["before"], after)
+        if rows:
+            st.markdown(f"**{len(rows)} forecast(s) moved:**")
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", alt="Forecasts that moved after the last feed item")
+        else:
+            st.markdown("**No forecast moved.** The desk did not act on this item.")
+
+
 def render(view: DeskView) -> None:
     """Draw the Live feed & Market Shock tab."""
     st.markdown(
@@ -170,6 +209,7 @@ def render(view: DeskView) -> None:
     )
     with st.expander("🧪 Quick start for judges: three things to try"):
         st.markdown(JUDGE_QUICK_START)
+    _last_result(view)
     _add_item(view)
     _presets(view)
     _review(view)

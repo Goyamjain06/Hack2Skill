@@ -40,7 +40,7 @@ def add_to_feed(docs: list[Document], title: str, result: DeskResult) -> None:
     """Append items and remember every forecast before the change, for the "What changed" table."""
     before = {t: a.forecast.p_outperform for t, a in result.analyses.items()}
     st.session_state["feed"] = feed() + docs
-    st.session_state["last_change"] = {"title": title, "before": before}
+    st.session_state["last_change"] = {"title": title, "before": before, "doc_ids": [d.doc_id for d in docs]}
 
 
 def clear_feed() -> None:
@@ -50,7 +50,7 @@ def clear_feed() -> None:
 
 
 def last_change() -> dict[str, Any] | None:
-    """The most recent feed change: its title and the forecasts before it."""
+    """The most recent feed change: its title, the added document ids and the forecasts before it."""
     change: dict[str, Any] | None = st.session_state.get("last_change")
     return change
 

@@ -8,7 +8,7 @@ from research_desk.config import DISCLAIMER_EN, DISCLAIMER_HI, symbol
 from research_desk.models import Status
 from research_desk.ui.state import DeskView
 from research_desk.ui.summaries import pct
-from research_desk.ui.text import INTRO
+from research_desk.ui.theme import render_hero
 
 #: Badge colour and label for each data mode.
 DATA_BADGE = {"live": ("green", "🟢 Live NSE data"), "live-cached": ("orange", "🟠 Last live fetch (cached)")}
@@ -18,8 +18,7 @@ SYNTHETIC_BADGE = ("red", "🔴 Synthetic test data")
 def render_header(view: DeskView) -> None:
     """Title, disclaimer, where the data came from, and a one-line status of the run."""
     snapshot = view.snapshot
-    st.title("🧭 Signal Desk")
-    st.markdown(INTRO)
+    render_hero()
     st.info("⚠️ " + view.tr(DISCLAIMER_EN, DISCLAIMER_HI))
     if snapshot.mode == "live-cached":
         st.warning(f"Live refresh failed, showing the last successful live fetch from {snapshot.fetched_at:%d %b %Y %H:%M} UTC.")
